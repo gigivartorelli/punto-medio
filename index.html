@@ -1,3 +1,14 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body style="margin:0">
 <title>Punto Medio web</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
@@ -174,6 +185,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 .acc span{font-size:13px;font-weight:700}
 
 /* guía visual */
+/* línea guía con degradado + aviso de giro */
+.gline{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.gline .flow{stroke-dasharray:3 22;animation:flow .9s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-25}}
+.g-warn{position:absolute;left:16px;right:16px;top:44%;transform:translateY(-50%);z-index:4;display:none;align-items:center;gap:14px;padding:14px 16px;background:#fff;color:#000}
+.g-warn.on{display:flex}
+.g-warn.wrong{background:#000;color:#fff;animation:wpulse 1s ease-in-out infinite}
+@keyframes wpulse{50%{transform:translateY(-50%) scale(1.03)}}
+.g-warn svg{width:44px;height:44px;flex:none}
+.g-warn.r svg{transform:scaleX(-1)}
+.g-warn b{display:block;font-size:20px;font-weight:700;line-height:1.1}
+.g-warn span{display:block;font-size:13px;font-weight:400;opacity:.75;margin-top:3px}
+.g-cam .ori{font-weight:700;color:#000;text-decoration:underline}
+
 #guia{background:#000;color:#fff;padding:0;overflow:hidden;animation:none}
 .feed{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#222}
 img.feed{animation:walkzoom 9s linear infinite;transform-origin:50% 65%}
@@ -286,7 +311,7 @@ img.feed{animation:walkzoom 9s linear infinite;transform-origin:50% 65%}
 .lg.run.p2 .o1{width:12.5px}.lg.run.p2 .o2{width:34px}
 .lg.run.p1 .o2,.lg.fin .o2{margin-left:3px}.lg.run.p1 .o2{margin-left:3px}
 .lg.fin .o2{width:34px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.floor i{opacity:1;top:40%}}
+@media (prefers-reduced-motion:reduce){.gline .flow{animation:none!important}*{animation:none!important;transition:none!important}.floor i{opacity:1;top:40%}}
 </style>
 
 <div id="device"><div id="app"></div></div>
@@ -695,16 +720,16 @@ S.reportok=(p)=>`<div class="scr">${topbar('Reporte enviado')}<div class="pad" s
 let gTimer=null,gStream=null;
 function guiaSteps(g,mode){
   const c=mode?M[mode].c:'#ffffff';const label=mode?(g.label):g.label;
-  return [{img:'vereda',dir:'up',turn:'',ins:'Seguí derecho',sub:'Por el hall central',d:120},
-          {img:'pasillo',dir:'left',turn:'left',ins:'En 20 m, doblá a la izquierda',sub:mode?'Seguí las señales '+(mode==='tren'?'azules':mode==='subte'?'naranjas':mode==='colectivo'?'violetas':'magenta'):'',d:45},
-          {img:'anden',dir:'stairs',turn:'',ins:g.final,sub:g.finalSub,d:15}].map(s=>({...s,c}));
+  return [{img:'vereda',dir:'up',turn:'',tg:0,ins:'Seguí derecho',sub:'Por el hall central',d:120},
+          {img:'pasillo',dir:'left',turn:'left',tg:-90,ins:'En 20 m, doblá a la izquierda',sub:mode?'Seguí las señales '+(mode==='tren'?'azules':mode==='subte'?'naranjas':mode==='colectivo'?'violetas':'magenta'):'',d:45},
+          {img:'anden',dir:'stairs',turn:'',tg:-90,ins:g.final,sub:g.finalSub,d:15}].map(s=>({...s,c}));
 }
 function openGuia(info){
   // info: {mode,label,to,when,final,finalSub}
   const steps=guiaSteps(info,info.mode);
   const app=document.getElementById('app');
   app.innerHTML=`<div class="scr" id="guia"><img class="feed" id="gimg" alt="" src="${IMG.vereda}"><video class="feed" id="gvid" playsinline muted loop hidden></video><div class="shade"></div>
-   <div class="floor" id="gfloor" style="--c:${steps[0].c}"><i></i><i></i><i></i><i></i></div>
+   <svg class="gline" id="gline" aria-hidden="true"></svg><div class="g-warn" id="gwarn" role="status" aria-live="polite"></div>
    <div class="g-top"><button class="g-close" data-back aria-label="Cerrar guía visual">${SV.x}</button><div class="g-ins" id="gins"></div></div>
    <div class="g-src" id="gsrc"><i></i>SIMULACIÓN</div>
    <div class="anchor" id="ganchor"><div class="pin">${info.mode?ico(info.mode):`<span class="walk" style="color:#000">${SV.walk}</span>`}<div><b>${info.label}</b><small>${info.where||''}</small></div></div><div class="stem"></div><div class="dist" id="gdist"></div></div>
@@ -714,11 +739,12 @@ function openGuia(info){
   const render=()=>{const s=steps[k];
     const icon=s.dir==='left'?SV.left:s.dir==='stairs'?SV.stairs:SV.up;
     document.getElementById('gins').innerHTML=`${icon}<div><b>${s.ins}</b>${s.sub?`<span>${s.sub}</span>`:''}</div>`;
-    const fl=document.getElementById('gfloor');fl.className='floor '+s.turn;fl.style.setProperty('--c',s.c);
-    document.getElementById('ganchor').style.left=s.turn==='left'?'38%':'50%';
+    G.tg=s.tg;G.c=s.c;
     if(!gStream&&!vidOK){document.getElementById('gimg').src=IMG[s.img];}
   };
+  G={tg:0,c:steps[0].c,rel:0,sim:0,warn:''};
   render();
+  startLine();
   clearInterval(gTimer);
   gTimer=setInterval(()=>{dist-=Math.max(1,Math.round(steps[k].d/26));if(dist<=0){k=(k+1)%steps.length;dist=steps[k].d;render();}const e=document.getElementById('gdist');if(e)e.textContent=dist+' m';},420);
   document.getElementById('gdist').textContent=dist+' m';
@@ -736,7 +762,53 @@ async function startFeed(){
   try{const r=await fetch(VIDEO,{method:'HEAD'});if(r.ok){v.src=VIDEO;v.hidden=false;img.hidden=true;vidOK=true;await v.play().catch(()=>{});}}catch(e){}
   src.innerHTML='<i></i>SIMULACIÓN';cam.innerHTML='Este link no permite abrir la cámara: mostramos un recorrido grabado.';
 }
-function stopGuia(){clearInterval(gTimer);if(gStream){gStream.getTracks().forEach(t=>t.stop());gStream=null;}vidOK=false;}
+function stopGuia(){clearInterval(gTimer);cancelAnimationFrame(gRaf);removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);ORI.ok=false;ORI.h=null;if(gStream){gStream.getTracks().forEach(t=>t.stop());gStream=null;}vidOK=false;}
+
+
+/* ---------- línea guía: brújula del celular + aviso de giro ---------- */
+let G={tg:0,c:'#fff',rel:0,sim:0,warn:''},ORI={h:null,h0:null,ok:false,asked:false},gRaf=null;
+const ARW='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="square"><path d="M36 38V22a8 8 0 0 0-8-8H12"/><path d="M19 6l-8 8 8 8"/></svg>';
+function onOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.alpha!=null)h=360-e.alpha;if(h==null)return;
+  if(ORI.h==null){ORI.h=h;}else{let d=((h-ORI.h+540)%360)-180;ORI.h=(ORI.h+d*0.25+360)%360;}
+  if(ORI.h0==null)ORI.h0=ORI.h;ORI.ok=true;}
+function listenOri(){removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);
+  if('ondeviceorientationabsolute' in window)addEventListener('deviceorientationabsolute',onOri);else addEventListener('deviceorientation',onOri);}
+function askOri(){ORI.asked=true;try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){DeviceOrientationEvent.requestPermission().then(s=>{if(s==='granted')listenOri();}).catch(()=>{});}else listenOri();}catch(e){}}
+function startLine(){ORI.h0=null;listenOri();cancelAnimationFrame(gRaf);
+  const el=document.getElementById('guia');let px=null;
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;px=e.clientX;});
+  el.addEventListener('pointermove',e=>{if(px==null||ORI.ok)return;G.sim+=(e.clientX-px)*0.45;px=e.clientX;});
+  addEventListener('pointerup',()=>{px=null;},{once:false});
+  const tick=()=>{drawLine();gRaf=requestAnimationFrame(tick);};tick();
+  setTimeout(oriHint,1200);}
+function oriHint(){const cam=document.getElementById('gcam');if(!cam)return;
+  const base=cam.textContent;
+  if(ORI.ok)cam.insertAdjacentHTML('beforeend',' Girá con el celular: la línea te marca hacia dónde ir.');
+  else if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function')cam.insertAdjacentHTML('beforeend',' <button class="ori" id="oribtn">Activar orientación</button>');
+  else cam.insertAdjacentHTML('beforeend',' Arrastrá la pantalla para simular que girás.');
+  const b=document.getElementById('oribtn');if(b)b.onclick=()=>{askOri();b.textContent='Listo: girá con el celular';};}
+function drawLine(){const svg=document.getElementById('gline');if(!svg)return;
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const rel=ORI.ok&&ORI.h0!=null?((ORI.h-ORI.h0+540)%360)-180:G.sim;
+  const d=((G.tg-rel+540)%360)-180; // negativo: el destino está a la izquierda
+  const a=Math.abs(d),cx=W/2,sy=H-150;
+  const bend=Math.max(-1.6,Math.min(1.6,d/62));
+  const ex=cx+bend*W*0.42,ey=H*0.36+Math.min(1,a/90)*H*0.16,c1y=H*0.62;
+  const P=t=>{const u=1-t;return[u*u*cx+2*u*t*cx+t*t*ex,u*u*sy+2*u*t*c1y+t*t*ey]};
+  const L=[],R=[],N=28;
+  for(let i=0;i<=N;i++){const t=i/N,[x,y]=P(t),[x2,y2]=P(Math.min(1,t+0.01)),[x0,y0]=P(Math.max(0,t-0.01));let nx=-(y2-y0),ny=x2-x0;const m=Math.hypot(nx,ny)||1;nx/=m;ny/=m;const w=(34*(1-t)+6*t)/2;L.push((x+nx*w).toFixed(1)+','+(y+ny*w).toFixed(1));R.unshift((x-nx*w).toFixed(1)+','+(y-ny*w).toFixed(1));}
+  const c=G.c||'#fff';
+  svg.innerHTML=`<defs><linearGradient id="glg" gradientUnits="userSpaceOnUse" x1="${cx}" y1="${sy}" x2="${ex}" y2="${ey}"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>
+   <polygon points="${L.join(' ')} ${R.join(' ')}" fill="url(#glg)"/>
+   <path class="flow" d="M${cx} ${sy} Q${cx} ${c1y} ${ex} ${ey}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="3"/>`;
+  const an=document.getElementById('ganchor');if(an){an.style.left=Math.max(10,Math.min(90,50+d*0.8))+'%';an.style.opacity=a>55?0:1;}
+  const side=d<0?'izquierda':'derecha';const st=a>110?'wrong':a>40?'turn':'';
+  const w=document.getElementById('gwarn');if(!w)return;
+  if(st!==G.warn){G.warn=st;
+    if(st==='wrong'&&navigator.vibrate)navigator.vibrate([120,60,120]);}
+  w.className='g-warn'+(st?' on '+st:'')+(d>0?' r':'');
+  if(st)w.innerHTML=ARW+(st==='wrong'?`<div><b>Vas al revés</b><span>Girá a la ${side} hasta que la línea quede derecha</span></div>`:`<div><b>Girá a la ${side}</b><span>Seguí la línea</span></div>`);
+}
 
 /* ---------- navegación ---------- */
 const hist=[];let cur={s:'home',p:{}};
@@ -766,10 +838,10 @@ document.addEventListener('click',e=>{
   if(t.dataset.centro){if(t.dataset.centro==='Retiro'){hist.length=0;cur={s:'home',p:{}};render();return;}const old=document.querySelector('.toast');if(old)old.remove();const d=document.createElement('div');d.className='toast';d.innerHTML=SV.cone+'<span><b>'+t.dataset.centro+' no está desarrollado en este prototipo.</b><br>La tesis toma Retiro como caso de estudio; el sistema se aplicaría acá con su propio relevamiento.</span>';document.getElementById('app').appendChild(d);setTimeout(()=>d.remove(),3600);return;}
   if(t.dataset.filt){filt=t.dataset.filt;cur.p={...cur.p};render();return;}
   if(t.dataset.route){filt='mejores';go('opciones',{dest:t.dataset.route});return;}
-  if(t.dataset.guia){go('guia',legInfo(t.dataset.guia,+t.dataset.i,+t.dataset.leg));return;}
-  if(t.dataset.guiaLine){const m=t.dataset.guiaLine,l=LINES[m][+t.dataset.li];const d=nextDeps(l,1)[0];const w=l.from.split(' · ')[1];
+  if(t.dataset.guia){askOri();go('guia',legInfo(t.dataset.guia,+t.dataset.i,+t.dataset.leg));return;}
+  if(t.dataset.guiaLine){askOri();const m=t.dataset.guiaLine,l=LINES[m][+t.dataset.li];const d=nextDeps(l,1)[0];const w=l.from.split(' · ')[1];
     go('guia',{mode:m,label:M[m].n+' '+l.id,where:w,to:w[0].toUpperCase()+w.slice(1)+' · sale '+hhmm(d),when:'Desde Hall Mitre',final:m==='colectivo'?'La parada está a tu derecha':m==='omnibus'?'Plataforma a tu derecha':'Bajá por la escalera al andén',finalSub:l.from});return;}
-  if(t.hasAttribute('data-guia-acc')){go('guia',{mode:null,label:'Ruta sin escaleras',where:'Ascensor Hall Mitre',to:'Ascensor Hall Mitre',when:'Ruta accesible',final:'El ascensor está a tu derecha',finalSub:'Funciona'});return;}
+  if(t.hasAttribute('data-guia-acc')){askOri();go('guia',{mode:null,label:'Ruta sin escaleras',where:'Ascensor Hall Mitre',to:'Ascensor Hall Mitre',when:'Ruta accesible',final:'El ascensor está a tu derecha',finalSub:'Funciona'});return;}
   const s=t.dataset.go;if(!s)return;
   if(s==='viaje'&&t.dataset.step==='end'){hist.length=0;cur={s:'home',p:{}};render();return;}
   const p={};for(const k of ['m','li','dest','i','step','pre'])if(t.dataset[k]!==undefined)p[k]=isNaN(t.dataset[k])?t.dataset[k]:+t.dataset[k];
@@ -782,3 +854,6 @@ document.addEventListener('change',e=>{if(e.target.id==='rph'&&e.target.files[0]
 function fit(){if(innerWidth>=520){const k=Math.min(1,(innerHeight-40)/844);document.getElementById('device').style.setProperty('--k',k);}}
 addEventListener('resize',fit);fit();render();
 </script>
+
+</body>
+</html>
