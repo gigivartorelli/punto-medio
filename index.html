@@ -1,0 +1,784 @@
+<title>Punto Medio web</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a 390×844 phone screen. Full screen on phones; centered device frame on desktop. One pleno color per medio, everything else black and white. */
+:root{
+  --bg:#ffffff; --fg:#000000; --mute:#6b6b6b; --line:#e7e7e7; --soft:#f4f4f4;
+  --subte:#FDBD47; --tren:#00C3D9; --colectivo:#A82EFF; --omnibus:#F348FF; --walk:#5f6368;
+  --ok:#188038; --bad:#D93025; --badsoft:#FCE8E6; --blue:#1A73E8;
+  --f:"Archivo","Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:#d9d9d9;color:var(--fg);font-family:var(--f);font-weight:500;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#device{position:fixed;inset:0;background:var(--bg);overflow:hidden}
+@media (min-width:520px){
+  #device{inset:auto;left:50%;top:50%;width:390px;height:844px;transform:translate(-50%,-50%) scale(var(--k,1));border-radius:48px;box-shadow:0 0 0 10px #111,0 0 0 12px #333,0 40px 90px rgba(0,0,0,.35)}
+}
+#app{position:absolute;inset:0;overflow:hidden}
+.scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:var(--bg);padding-bottom:40px;scrollbar-width:none;animation:in .28s cubic-bezier(.2,.7,.2,1)}
+.scr::-webkit-scrollbar{display:none}
+@keyframes in{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
+.pad{padding:0 18px}
+.safe{padding-top:max(16px,env(safe-area-inset-top,0px))}
+
+/* type */
+.h1{font-size:30px;font-weight:700;letter-spacing:-.01em;line-height:1.05}
+.h2{font-size:18px;font-weight:700}
+.lab{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.mute{color:var(--mute);font-weight:400}
+.sm{font-size:13px}.xs{font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+
+/* bars */
+.top{display:flex;align-items:center;gap:10px;min-height:52px}
+.back{width:40px;height:40px;display:grid;place-items:center;margin-left:-8px;flex:none}
+.back svg{width:24px;height:24px}
+.top .t{font-size:16px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo{display:flex;align-items:center;font-size:15px;font-weight:700;letter-spacing:.02em;flex:1}
+.logo i{display:inline-block;width:30px;height:12px;border:2px solid currentColor;border-radius:8px;margin:0 2px}
+.menu{width:40px;height:40px;display:grid;place-items:center;margin-right:-8px}
+.hero{color:#000;padding-bottom:18px}
+
+
+/* home */
+.where{display:inline-flex;align-items:center;gap:8px;background:var(--soft);border-radius:99px;padding:7px 12px;font-size:12px;margin:6px 0 16px}
+.where i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(24,128,56,.18)}
+.search{display:flex;align-items:center;gap:12px;width:100%;height:52px;border:1.5px solid #000;border-radius:26px;padding:0 18px;font-size:16px;color:var(--mute);font-weight:400;margin-top:14px}
+.search svg{width:22px;height:22px;flex:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{height:34px;padding:0 14px;border:1.3px solid #000;border-radius:17px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip.on{background:#000;color:#fff}
+.chip svg{width:14px;height:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{border-radius:4px;color:#000;padding:14px;min-height:124px;display:flex;flex-direction:column;gap:4px;position:relative}
+.tile .ico{width:40px;height:40px;margin:0 0 6px 0;outline:1.5px solid rgba(0,0,0,.15)}
+.tile b{font-size:18px;font-weight:700}
+.tile span{font-size:11px;font-weight:400;opacity:.92;line-height:1.3}
+.tile em{font-style:normal;font-size:12px;font-weight:600;margin-top:auto}
+.card{display:flex;align-items:center;gap:12px;border-radius:12px;padding:12px 14px;margin-top:10px;width:100%}
+.card svg{width:22px;height:22px;flex:none}
+.card div{flex:1;min-width:0}
+.card b{display:block;font-size:14px;font-weight:700}
+.card small{display:block;font-size:12px;color:var(--mute);font-weight:400;margin-top:2px}
+.card.alert{background:var(--badsoft)}
+.card.soft{background:var(--soft)}
+.chev{width:16px!important;height:16px!important;opacity:.5}
+.foot{font-size:11px;color:var(--mute);font-weight:400;margin-top:22px;line-height:1.4}
+
+/* search screen */
+.od{display:flex;gap:10px;align-items:stretch;border:1.5px solid #000;border-radius:12px;padding:6px 6px 6px 14px;margin-top:4px}
+.od .dots{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 0}
+.od .dots i{width:10px;height:10px;border-radius:50%;background:var(--blue)}
+.od .dots u{flex:1;width:2px;background:repeating-linear-gradient(#bbb 0 3px,transparent 3px 6px);margin:4px 0}
+.od .dots svg{width:14px;height:14px}
+.od .f{flex:1;display:flex;flex-direction:column}
+.od .f div,.od input{height:44px;display:flex;align-items:center;font-size:15px;border:0;outline:none;font:inherit;font-size:15px;background:transparent;color:#000;width:100%}
+.od .f div{border-bottom:1px solid var(--line)}
+.swap{width:36px;display:grid;place-items:center;font-size:18px}
+.res{display:flex;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line);width:100%}
+.res svg{width:20px;height:20px;flex:none}
+.res div{flex:1;min-width:0}
+.res b{display:block;font-size:15px;font-weight:600}
+.res small{display:block;font-size:12px;color:var(--mute);font-weight:400;margin-top:2px}
+.res em{font-style:normal;font-size:12px;color:var(--mute);font-weight:400}
+
+/* route options */
+.when{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;margin:2px 0 10px}
+.opt{display:block;width:100%;padding:16px 0 14px;border-top:1px solid var(--line)}
+.opt .r1{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.opt .dur{font-size:24px;font-weight:700;letter-spacing:-.01em}
+.opt .hrs{font-size:14px;font-weight:600}
+.opt .r3{display:flex;justify-content:space-between;gap:10px;white-space:normal;font-size:12px;color:var(--mute);font-weight:400;margin-top:10px}
+.tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--ok);background:#e6f4ea;padding:3px 7px;border-radius:4px;margin-bottom:6px}
+.legs{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:10px}
+.walk{display:inline-flex;align-items:flex-end;color:var(--walk)}
+.walk svg{width:20px;height:20px}
+.walk sub{font-size:10px;font-weight:700;margin-left:-2px;line-height:1}
+.sep{color:#b5b5b5;font-size:16px;margin:0 1px}
+.badge{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px 0 0;border-radius:3px;color:#000;overflow:hidden;font-size:13px;font-weight:700;white-space:nowrap}
+.badge .ico{width:26px;height:26px}
+.badge.lg{height:34px;border-radius:3px;font-size:15px;padding-right:12px}
+.badge.lg .ico{width:34px;height:34px}
+.badge.inv{background:#fff!important;color:#000}
+
+/* detail */
+.map{width:100%;height:200px;display:block;background:#eef0ec}
+.sum{display:flex;align-items:baseline;gap:10px;margin:14px 0 4px}
+.sum b{font-size:26px;font-weight:700}
+.tl{margin-top:14px}
+.st{display:grid;grid-template-columns:46px 22px 1fr;column-gap:8px;position:relative}
+.st .tm{font-size:13px;font-weight:600;padding-top:1px}
+.st .rail{position:relative;display:flex;justify-content:center}
+.st .rail i{width:14px;height:14px;border-radius:50%;border:3px solid #000;background:#fff;position:relative;z-index:1;margin-top:2px}
+.st .rail u{position:absolute;top:16px;bottom:-2px;width:4px;left:9px}
+.st .rail u.walkline{width:3px;left:9.5px;background:repeating-linear-gradient(var(--walk) 0 4px,transparent 4px 8px)}
+.st .bd{padding-bottom:18px;min-width:0}
+.st .bd b{display:block;font-size:15px;font-weight:700}
+.st .bd small{display:block;font-size:12px;color:var(--mute);font-weight:400;margin-top:3px;line-height:1.35}
+.st .bd .row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.gv{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;border:1.5px solid #000;font-size:13px;font-weight:700;margin-top:10px}
+.gv svg{width:16px;height:16px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:52px;border-radius:26px;background:#000;color:#fff;font-size:16px;font-weight:700;margin-top:16px}
+.btn svg{width:20px;height:20px}
+.btn.o{background:#fff;color:#000;border:1.5px solid #000;height:48px}
+.btn.w{background:#fff;color:#000}
+.sticky{position:sticky;bottom:0;background:linear-gradient(rgba(255,255,255,0),#fff 22%);padding:22px 18px max(16px,env(safe-area-inset-bottom,0px));margin-top:8px}
+
+/* trip */
+.instr{background:#000;color:#fff;display:flex;gap:14px;align-items:center;padding:16px 18px}
+.instr svg{width:40px;height:40px;flex:none}
+.instr b{display:block;font-size:24px;font-weight:700}
+.instr span{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:2px}
+.sheet{border-radius:18px 18px 0 0;margin-top:-16px;background:#fff;position:relative;padding-top:10px}
+.grab{width:40px;height:4px;border-radius:2px;background:#cfcfcf;margin:0 auto 12px}
+.prog{display:flex;gap:4px;margin:4px 0 12px}.prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}.prog i.on{background:#000}
+.stops{list-style:none;margin:10px 0 0;padding:0}
+.stops li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;height:42px;position:relative;font-size:14px}
+.stops li::before{content:"";position:absolute;left:9px;top:0;bottom:0;width:4px;background:var(--c)}
+.stops li:first-child::before{top:50%}.stops li:last-child::before{bottom:50%}
+.stops li.fut::before{background:#d6d6d6}
+.stops li i{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--c);position:relative;z-index:1;justify-self:center}
+.stops li.big i{background:var(--c)}
+.stops li.fut i{border-color:#d6d6d6}
+.stops li.big span{font-weight:700}
+.stops li.done span{color:var(--mute)}
+.stops li em{font-style:normal;font-size:12px;color:var(--mute);font-weight:400}
+.stops li small{display:block;font-size:11px;color:var(--c);font-weight:700}
+
+/* lists (B) */
+.lrow{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;border-bottom:1px solid var(--line)}
+.lrow .mid{flex:1;min-width:0}
+.lrow .mid b{display:block;font-size:15px;font-weight:600;margin-top:6px}
+.lrow .mid small{display:block;font-size:12px;color:var(--mute);font-weight:400;margin-top:2px}
+.lrow .rt{text-align:right;font-size:12px;font-weight:700}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.filter{display:flex;align-items:center;gap:10px;height:44px;border-radius:22px;background:var(--soft);padding:0 16px;margin:14px 0 4px}
+.filter input{flex:1;border:0;background:none;font:inherit;font-size:15px;outline:none;color:#000}
+.filter svg{width:18px;height:18px}
+.dep{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.dep .h{font-size:20px;font-weight:700}
+.dep b{display:block;font-size:14px;font-weight:600}
+.dep small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.dep em{font-style:normal;font-size:13px;font-weight:700;color:var(--mute)}
+.dep em.soon{color:var(--ok)}
+.facts{display:flex;gap:18px;margin-top:14px;font-size:12px;opacity:.95;font-weight:400}
+.facts b{display:block;font-size:15px;font-weight:700}
+.note{display:flex;gap:10px;background:var(--badsoft);border-radius:10px;padding:12px;margin-top:14px;font-size:13px;line-height:1.35}
+.note svg{width:20px;height:20px;flex:none}
+.acc{display:flex;justify-content:space-between;gap:10px;padding:14px 0;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
+.acc span{font-size:13px;font-weight:700}
+
+/* guía visual */
+#guia{background:#000;color:#fff;padding:0;overflow:hidden;animation:none}
+.feed{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#222}
+img.feed{animation:walkzoom 9s linear infinite;transform-origin:50% 65%}
+@keyframes walkzoom{0%{transform:scale(1)}25%{transform:scale(1.04) translateY(-3px)}50%{transform:scale(1.08)}75%{transform:scale(1.12) translateY(-3px)}100%{transform:scale(1.16)}}
+.shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 60%,rgba(0,0,0,.55));pointer-events:none}
+.g-top{position:absolute;left:12px;right:12px;top:max(14px,env(safe-area-inset-top,0px));display:flex;gap:10px;align-items:center;z-index:3}
+.g-close{width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;flex:none}
+.g-close svg{width:20px;height:20px}
+.g-ins{flex:1;background:rgba(0,0,0,.78);backdrop-filter:blur(6px);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:12px;min-height:62px}
+.g-ins svg{width:34px;height:34px;flex:none}
+.g-ins b{display:block;font-size:17px;font-weight:700;line-height:1.15}
+.g-ins span{display:block;font-size:12px;opacity:.8;font-weight:400;margin-top:2px}
+.g-src{position:absolute;right:14px;top:calc(max(14px,env(safe-area-inset-top,0px)) + 72px);z-index:3;font-size:10px;letter-spacing:.08em;font-weight:700;background:rgba(0,0,0,.55);padding:5px 8px;border-radius:4px;display:flex;align-items:center;gap:6px}
+.g-src i{width:7px;height:7px;border-radius:50%;background:#ff3b30}
+.anchor{position:absolute;left:50%;top:30%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:2;animation:bob 2.6s ease-in-out infinite;transition:left .8s cubic-bezier(.4,0,.2,1)}
+@keyframes bob{50%{margin-top:-6px}}
+.pin{background:#fff;color:#000;border-radius:12px;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,.3);white-space:nowrap}
+.pin .ico{width:36px;height:36px;border-radius:3px}
+.pin b{font-size:16px;font-weight:700}
+.pin small{display:block;font-size:11px;color:var(--mute);font-weight:500}
+.stem{width:2px;height:46px;background:#fff}
+.dist{background:#000;border-radius:14px;padding:5px 12px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.floor{position:absolute;left:50%;bottom:150px;width:150px;height:46%;transform:translateX(-50%) perspective(420px) rotateX(60deg);transform-origin:50% 100%;overflow:hidden;z-index:1;transition:transform .8s}
+.floor.left{transform:translateX(-50%) perspective(420px) rotateX(60deg) rotateZ(-28deg)}
+.floor.right{transform:translateX(-50%) perspective(420px) rotateX(60deg) rotateZ(28deg)}
+.floor i{position:absolute;left:50%;width:90px;height:90px;margin-left:-45px;border-top:20px solid var(--c);border-left:20px solid var(--c);transform:rotate(45deg);opacity:0;animation:run 1.9s linear infinite;filter:drop-shadow(0 0 8px rgba(0,0,0,.35))}
+.floor i:nth-child(2){animation-delay:.47s}.floor i:nth-child(3){animation-delay:.95s}.floor i:nth-child(4){animation-delay:1.42s}
+@keyframes run{0%{top:100%;opacity:0}15%{opacity:1}85%{opacity:1}100%{top:-12%;opacity:0}}
+.g-bot{position:absolute;left:0;right:0;bottom:0;background:#fff;color:#000;border-radius:18px 18px 0 0;padding:14px 18px max(16px,env(safe-area-inset-bottom,0px));z-index:3}
+.g-bot .r{display:flex;align-items:center;gap:12px}
+.g-bot .r div{flex:1;min-width:0}
+.g-bot b{display:block;font-size:16px;font-weight:700}
+.g-bot small{display:block;font-size:12px;color:var(--mute);font-weight:400;margin-top:2px}
+.g-bot .mapbtn{height:38px;padding:0 14px;border:1.5px solid #000;border-radius:19px;font-size:13px;font-weight:700;flex:none}
+.g-cam{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);font-weight:400;margin-top:10px}
+.g-cam button{font-weight:700;color:#000;text-decoration:underline}
+
+.where{border:0;cursor:pointer;font:inherit}.where svg{margin-left:2px}
+.planocard{display:flex;align-items:center;gap:12px;width:100%;margin-top:18px;border:1.5px solid #000;border-radius:14px;padding:8px 14px 8px 8px}
+.planocard img{width:92px;height:76px;object-fit:cover;border-radius:8px;background:#f4f4f4;flex:none}
+.planocard div{flex:1;min-width:0}.planocard b{display:block;font-size:15px;font-weight:700}.planocard small{display:block;font-size:12px;color:var(--mute);font-weight:400;margin-top:3px}
+.plano{position:relative;margin:6px -18px 0;background:#fafafa}
+.plano img{width:100%;display:block}
+.hot{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%}
+.hot:focus-visible{outline:3px solid #000}
+.youhere{position:absolute;transform:translate(calc(-100% - 16px),-50%);background:#000;color:#fff;font-size:11px;font-weight:700;padding:4px 8px;border-radius:10px;white-space:nowrap;pointer-events:none}
+.mlist .lrow{padding:12px 0}
+.esc{background:var(--soft);border-radius:16px;padding:18px;margin-top:16px;display:flex;gap:14px;align-items:flex-start}
+.esc svg{width:44px;height:44px;flex:none}
+.esc b{display:block;font-size:16px;font-weight:700;line-height:1.25}
+.esc small{display:block;font-size:13px;color:var(--mute);font-weight:400;margin-top:6px;line-height:1.4}
+.cen{display:flex;align-items:center;gap:12px;width:100%;padding:15px 0;border-bottom:1px solid var(--line)}
+.cen b{flex:1;font-size:16px;font-weight:600}
+.cen em{font-style:normal;font-size:10px;white-space:nowrap;font-weight:700;letter-spacing:.04em;padding:4px 8px;border-radius:4px;background:var(--soft);color:var(--mute)}
+.cen em.on{background:#e6f4ea;color:var(--ok)}
+.cen .dot{width:10px;height:10px;border-radius:50%;background:#d0d0d0;flex:none}.cen .dot.on{background:var(--ok)}
+.toast{position:absolute;left:18px;right:18px;bottom:max(18px,env(safe-area-inset-bottom,0px));background:#000;color:#fff;border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.4;display:flex;gap:12px;align-items:center;z-index:20;animation:in .25s}
+.toast svg{width:30px;height:30px;flex:none}
+.plano3d{margin:8px -18px 0;background:#fafafa;position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#iso{height:320px;touch-action:none;overflow:hidden;cursor:grab;user-select:none}
+#iso:active{cursor:grabbing}
+.isosvg{width:100%;height:100%;display:block}
+.pin{cursor:pointer}.pin:focus{outline:none}.pin:focus circle{stroke:#000;stroke-width:3}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.6);opacity:.5}100%{transform:scale(1.6);opacity:0}}
+.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:2}.zoom button{width:40px;height:40px;border-radius:10px;border:1.5px solid #000;background:#fff;font-size:22px;font-weight:600;display:grid;place-items:center;text-align:center;line-height:1}
+.rot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px 12px}
+.rot button{width:44px;height:44px;border-radius:22px;border:1.5px solid #000;background:#fff;font-size:20px;display:grid;place-items:center;text-align:center}
+.rot span{font-size:12px;color:var(--mute);font-weight:500}
+.planocard .thumb{width:96px;height:76px;border-radius:8px;background:#fafafa;flex:none;overflow:hidden;display:block}
+.planocard .thumb svg{width:100%;height:100%}
+.form{display:flex;flex-direction:column;gap:6px;margin-top:16px}.form label{font-size:12px;font-weight:700;color:var(--mute);margin-top:8px}
+.form input,.ta{font:inherit;font-size:16px;font-weight:400;border:1.5px solid #000;border-radius:4px;padding:12px;width:100%;background:#fff;color:#000}
+.ta{resize:vertical;margin-top:8px}
+.or{display:flex;align-items:center;gap:10px;margin:18px 0 0;color:var(--mute);font-size:12px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.rad{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}.rad input{width:20px;height:20px;accent-color:#000}
+.photo{display:flex;align-items:center;justify-content:center;height:48px;border:1.5px dashed #999;border-radius:4px;margin:12px 0 10px;font-size:14px;font-weight:600;cursor:pointer}
+.okmark{width:64px;height:64px;border-radius:4px;background:#000;color:#fff;font-size:34px;display:grid;place-items:center;margin:20px 0 16px}
+.btn svg{flex:none}
+/* menu */
+.mitem{display:flex;align-items:center;gap:14px;width:100%;padding:16px 0;border-bottom:1px solid var(--line);font-size:17px;font-weight:600}
+.mitem .ico{width:30px;height:30px}
+
+/* ===== Lenguaje Punto Medio: esquinas rectas, barra negra, botones de señalética, filetes en vez de tarjetas ===== */
+.where,.search,.chip,.tile,.card,.od,.tag,.badge,.badge.lg,.gv,.btn,.sheet,.note,.filter,.g-ins,.g-src,.dist,.g-bot,.g-bot .mapbtn,.planocard,.planocard img,.planocard .thumb,.esc,.cen em,.toast,.zoom button,.rot button,.form input,.ta,.photo,.okmark,.youhere,.prog i,.grab,.pin .ico,div.pin{border-radius:0}
+.top.bk{background:#000;color:#fff;margin-bottom:14px;padding-bottom:6px}
+.top.bk .logo{color:#fff}
+.top.bk .back svg,.top.bk .menu svg{filter:invert(1)}
+.where{background:none;border:1px solid #000}
+.clk{font-size:22px;font-weight:600;letter-spacing:-.01em;margin-right:6px;font-variant-numeric:tabular-nums}
+.btn{height:54px;background:#000;color:#fff}
+.btn.o{background:#fff;color:#000;border:2px solid #000;height:50px}
+.chip,.gv,.g-bot .mapbtn,.zoom button,.rot button,.search,.od,.form input,.ta{border-width:2px}
+.filter{background:#fff;border:2px solid #000}
+.card,.card.soft,.card.alert{background:none;margin-top:0;padding:14px 0;border-bottom:1px solid #000}
+.card:first-of-type{border-top:1px solid #000}
+.card.alert svg:first-child{color:var(--bad)}
+.planocard{border:0;border-top:1px solid #000;border-bottom:1px solid #000;padding:12px 0;margin-top:18px}
+.esc{background:none;border-top:2px solid #000;border-bottom:1px solid #000;padding:16px 0}
+.note{background:none;border-top:2px solid var(--bad);border-bottom:1px solid var(--bad);padding:12px 0}
+.res,.opt,.lrow,.dep,.acc,.cen,.rad,.mitem{border-color:#000}
+.opt{border-top-color:#000}
+
+/* logo animado: PUNTO MEDIO se reduce a O + O estirada (una sola vez) */
+.lg{display:flex;align-items:center;white-space:nowrap}
+.lg .lt{display:inline-block;overflow:hidden;max-width:70px;transition:max-width .55s cubic-bezier(.6,0,.2,1),opacity .35s}
+.lg i{display:inline-block;height:12px;width:12.5px;border:2.2px solid currentColor;border-radius:99px;margin:0;transition:width .5s cubic-bezier(.6,0,.2,1),margin .5s}
+.lg.run.p1 .lt,.lg.fin .lt{max-width:0;opacity:0}
+.lg.run.p1 .o1{width:34px}
+.lg.run.p2 .o1{width:12.5px}.lg.run.p2 .o2{width:34px}
+.lg.run.p1 .o2,.lg.fin .o2{margin-left:3px}.lg.run.p1 .o2{margin-left:3px}
+.lg.fin .o2{width:34px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.floor i{opacity:1;top:40%}}
+</style>
+
+<div id="device"><div id="app"></div></div>
+
+<script>
+const ICON={"colectivo": "<svg width=\"216\" height=\"216\" viewBox=\"0 0 216 216\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<rect width=\"216\" height=\"216\" fill=\"#A82EFF\"/>\n<path d=\"M60.7735 135.471H158.842C169.258 135.471 177.702 127.027 177.702 116.612V95.2376C177.702 78.5723 164.192 65.0625 147.527 65.0625H60.7735C50.3577 65.0625 41.9141 73.5062 41.9141 83.9219V116.612C41.9141 127.027 50.3577 135.471 60.7735 135.471Z\" stroke-width=\"9.62459\" stroke=\"black\"/>\n<path d=\"M41.9141 95.2344H177.702\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n<path d=\"M74.6094 65.0625V95.2376\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n<path d=\"M107.297 65.0625V95.2376\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n<path d=\"M146.273 65.0625V135.471\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n<circle cx=\"74.6115\" cy=\"136.721\" r=\"13.8302\" fill=\"#A82EFF\" stroke-width=\"9.62459\" stroke=\"black\"/>\n<circle cx=\"132.44\" cy=\"136.721\" r=\"13.8302\" fill=\"#A82EFF\" stroke-width=\"9.62459\" stroke=\"black\"/>\n</svg>", "omnibus": "<svg width=\"216\" height=\"216\" viewBox=\"0 0 216 216\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<rect width=\"216\" height=\"216\" fill=\"#F348FF\"/>\n<path d=\"M51.2667 148.047H164.423C173.45 148.047 180.768 140.729 180.768 131.702V96.4975C180.768 72.194 161.066 52.4922 136.763 52.4922H52.524C42.8026 52.4922 34.9219 60.3729 34.9219 70.0943V131.702C34.9219 140.729 42.2397 148.047 51.2667 148.047Z\" stroke-width=\"9.62459\" stroke=\"black\"/>\n<path d=\"M34.9219 81.4062H169.452\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n<path d=\"M34.9219 110.328H180.768\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n<path d=\"M81.4375 126.672H119.156\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n<circle cx=\"60.0724\" cy=\"149.299\" r=\"13.8302\" fill=\"#F348FF\" stroke-width=\"9.62459\" stroke=\"black\"/>\n<circle cx=\"150.596\" cy=\"149.299\" r=\"13.8302\" fill=\"#F348FF\" stroke-width=\"9.62459\" stroke=\"black\"/>\n</svg>", "subte": "<svg width=\"216\" height=\"216\" viewBox=\"0 0 216 216\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<rect width=\"216\" height=\"216\" fill=\"#FDBD47\"/>\n<path d=\"M50.4688 48.0938H161.111\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n<rect x=\"40.5078\" y=\"73.2344\" width=\"130.759\" height=\"70.4085\" rx=\"16.3448\" stroke-width=\"9.62459\" stroke=\"black\"/>\n<path d=\"M40.5078 99.6484H171.266\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n<path d=\"M81.9922 99.6484V143.654M129.769 99.6484V143.654\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n<path d=\"M64.386 156.492C63.3312 156.492 62.4152 156.298 61.6389 155.91C60.8725 155.522 60.2804 154.935 59.8623 154.149C59.4543 153.364 59.25 152.379 59.25 151.195C59.25 150.002 59.4543 149.017 59.8623 148.241C60.2804 147.456 60.8725 146.868 61.6389 146.481C62.4152 146.093 63.3312 145.898 64.386 145.898C65.461 145.898 66.382 146.093 67.1483 146.481C67.9146 146.868 68.5018 147.456 68.9098 148.241C69.3278 149.017 69.5372 150.002 69.5372 151.195C69.5372 152.379 69.3278 153.364 68.9098 154.149C68.5018 154.935 67.9146 155.522 67.1483 155.91C66.382 156.298 65.461 156.492 64.386 156.492Z\" fill=\"black\" stroke-width=\"0.628647\" stroke=\"black\"/>\n<path d=\"M147.37 156.492C146.316 156.492 145.4 156.298 144.623 155.91C143.857 155.522 143.265 154.935 142.847 154.149C142.439 153.364 142.234 152.379 142.234 151.195C142.234 150.002 142.439 149.017 142.847 148.241C143.265 147.456 143.857 146.868 144.623 146.481C145.4 146.093 146.316 145.898 147.37 145.898C148.445 145.898 149.366 146.093 150.133 146.481C150.899 146.868 151.486 147.456 151.894 148.241C152.312 149.017 152.522 150.002 152.522 151.195C152.522 152.379 152.312 153.364 151.894 154.149C151.486 154.935 150.899 155.522 150.133 155.91C149.366 156.298 148.445 156.492 147.37 156.492Z\" fill=\"black\" stroke-width=\"0.628647\" stroke=\"black\"/>\n<path d=\"M50.4688 167.539H161.111\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n</svg>", "tren": "<svg width=\"216\" height=\"216\" viewBox=\"0 0 216 216\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<rect width=\"216\" height=\"216\" fill=\"#00C3D9\"/>\n<path d=\"M55.9704 119.132H162.52C169.641 119.132 175.413 113.36 175.413 106.239V106.239C175.413 80.7234 154.729 60.0391 129.213 60.0391H55.9703C47.6377 60.0391 40.8828 66.794 40.8828 75.1266V104.044C40.8828 112.377 47.6377 119.132 55.9704 119.132Z\" stroke-width=\"9.62459\" stroke=\"black\"/>\n<path d=\"M40.8828 83.9297H147.753\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n<path d=\"M40.8828 99.0156H99.9757\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n<path d=\"M40.8828 141.766H181.7\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n<path d=\"M68.5391 141.766V155.596M111.287 141.766V155.596M154.035 141.766V155.596\" stroke-width=\"9.62459\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"black\"/>\n</svg>"};
+const IMG={plano:"img/plano.png",vereda:"img/cam2.jpg",pasillo:"img/pasillo.jpg",anden:"img/anden.jpg"};
+const VIDEO="guia.mp4";
+const M={subte:{n:'Subte',c:'#FDBD47'},tren:{n:'Tren',c:'#00C3D9'},colectivo:{n:'Colectivo',c:'#A82EFF'},omnibus:{n:'Ómnibus',c:'#F348FF'}};
+const SV={
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>',
+ menu:'<svg viewBox="0 0 24 24" width="24" height="24" stroke="#000" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+ search:'<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21" stroke-linecap="round"/></svg>',
+ walk:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="13.5" cy="4" r="2"/><path d="M10 22l2.2-7 2.3 2.3V22h2v-6.2l-2.3-2.3.7-3.2A7 7 0 0 0 20 13v-2a5 5 0 0 1-4.2-2.4l-1-1.6a2 2 0 0 0-2.5-.8L7 8.4V13h2V9.7l1.8-.7-1.6 8L5 16l-.4 2z"/></svg>',
+ pin:'<svg viewBox="0 0 24 24" fill="#D93025"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>',
+ pinG:'<svg viewBox="0 0 24 24" fill="#8a8a8a"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>',
+ clock:'<svg viewBox="0 0 24 24" fill="none" stroke="#8a8a8a" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ star:'<svg viewBox="0 0 24 24" fill="#000"><path d="M12 2.5l2.9 6.2 6.6.7-4.9 4.5 1.4 6.6L12 17.2 6 20.5l1.4-6.6-4.9-4.5 6.6-.7z"/></svg>',
+ cam:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>',
+ up:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3 5 10l1.4 1.4L11 6.8V21h2V6.8l4.6 4.6L19 10z"/></svg>',
+ left:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M10 4l1.4 1.4L8.8 8H15a4 4 0 0 1 4 4v8h-2v-8a2 2 0 0 0-2-2H8.8l2.6 2.6L10 14 5 9z"/></svg>',
+ right:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M14 4l-1.4 1.4L15.2 8H9a4 4 0 0 0-4 4v8h2v-8a2 2 0 0 1 2-2h6.2l-2.6 2.6L14 14l5-5z"/></svg>',
+ stairs:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M3 21v-4h4v-4h4V9h4V5h6v2h-4v4h-4v4h-4v4H5v2z"/></svg>',
+ warn:'<svg viewBox="0 0 24 24" fill="#D93025"><path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"/></svg>',
+ acc:'<svg viewBox="0 0 24 24" fill="#000"><circle cx="12" cy="4" r="2"/><path d="M19 13v-2c-1.5 0-3.3-.8-4.3-1.9l-1.3-1.4a2 2 0 0 0-1.5-.7H11a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h5v5h2v-5.5a2 2 0 0 0-2-2h-3v-3.4c1.3 1.1 3.4 1.9 6 2zm-6.2 5a3 3 0 1 1-5.6-2l-1.6-1.2A5 5 0 1 0 14.4 19z"/></svg>',
+ x:'<svg viewBox="0 0 24 24" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>',
+ chev:'<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4"><path d="M9 5l7 7-7 7"/></svg>',
+ cone:'<svg viewBox="0 0 48 48"><path d="M20 6h8l9 32H11z" fill="#FD6721"/><path d="M17.6 16h12.8l1.7 6H15.9zM14.7 26h18.6l1.7 6H13z" fill="#fff"/><rect x="6" y="38" width="36" height="5" rx="2" fill="#000"/><circle cx="38" cy="10" r="5" fill="none" stroke="#000" stroke-width="2.5"/><path d="M41.5 13.5l4 4" stroke="#000" stroke-width="3" stroke-linecap="round"/></svg>',
+ flag:'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M5 21V4h9l.4 2H20v10h-7l-.4-2H7v7z"/></svg>',
+ user:'<svg viewBox="0 0 24 24" style="width:22px;height:22px;flex:none;margin-top:2px" fill="#6b6b6b"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg>',
+ down:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#000" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>'
+};
+const ico=(m,cls='ico')=>ICON[m].replace('<svg ',`<svg class="${cls}" `);
+
+/* ---------- datos de ejemplo ---------- */
+const NOW=14*60+6;
+const hhmm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const LINES={
+ subte:[
+  {id:'C',dest:'Constitución',from:'Retiro · andén Subte C',freq:4,price:'$ 1.000',status:'Escalera fuera de servicio',warn:'Una escalera mecánica del acceso frente al Mitre está fuera de servicio. Usá el ascensor del Hall central.',stops:['Retiro','Gral. San Martín','Lavalle','Diagonal Norte','Av. de Mayo','Moreno','Independencia','San Juan','Constitución'],gap:2.2}
+ ],
+ tren:[
+  {id:'Mitre',sub:'Ramal Tigre',dest:'Tigre',from:'Retiro Mitre · andén 3',freq:12,price:'$ 280',status:'Normal',stops:['Retiro','Lisandro de la Torre','Belgrano C','Núñez','Rivadavia','Vicente López','Olivos','La Lucila','Martínez','Acassuso','San Isidro','Beccar','Victoria','Virreyes','San Fernando','Carupá','Tigre'],gap:3.6},
+  {id:'Mitre',sub:'Ramal J. L. Suárez',dest:'José León Suárez',from:'Retiro Mitre · andén 5',freq:15,price:'$ 280',status:'Normal',stops:['Retiro','3 de Febrero','Ministro Carranza','Colegiales','Belgrano R','Drago','Urquiza','Pueyrredón','Migueletes','San Martín','San Andrés','Malaver','Villa Ballester','Chilavert','José León Suárez'],gap:3.4},
+  {id:'Mitre',sub:'Ramal B. Mitre',dest:'Bartolomé Mitre',from:'Retiro Mitre · andén 7',freq:20,price:'$ 280',status:'Demora 10 min',warn:'Demora de 10 minutos por obras entre Belgrano R y Drago. Hasta las 18 h.',stops:['Retiro','3 de Febrero','Ministro Carranza','Colegiales','Belgrano R','Coghlan','Saavedra','Juan B. Justo','Florida','Dr. Cetrángolo','Bartolomé Mitre'],gap:3.2},
+  {id:'San Martín',sub:'Pilar',dest:'Pilar',from:'Retiro San Martín · andén 2',freq:20,price:'$ 280',status:'Normal',stops:['Retiro','Palermo','Chacarita','La Paternal','Villa del Parque','Devoto','Sáenz Peña','Santos Lugares','Caseros','El Palomar','Hurlingham','William Morris','Bella Vista','Muñiz','San Miguel','José C. Paz','Sol y Verde','Pte. Derqui','Villa Astolfi','Pilar'],gap:3.8},
+  {id:'San Martín',sub:'Dr. Cabred',dest:'Dr. Cabred',from:'Retiro San Martín · andén 1',freq:60,price:'$ 280',status:'Normal',stops:['Retiro','Palermo','Caseros','Hurlingham','San Miguel','Pilar','Manzanares','Dr. Cabred'],gap:9},
+  {id:'Belgrano N.',sub:'Villa Rosa',dest:'Villa Rosa',from:'Retiro Belgrano · andén 1',freq:20,price:'$ 280',status:'Normal',stops:['Retiro','Saldías','Ciudad Universitaria','A. del Valle','Padilla','Florida','Munro','Carapachay','Villa Adelina','Boulogne','Don Torcuato','A. Sordeaux','Villa de Mayo','Los Polvorines','Pablo Nogués','Grand Bourg','Tierras Altas','Tortuguitas','M. Alberti','Del Viso','Villa Rosa'],gap:3.5}
+ ],
+ colectivo:[], omnibus:[]
+};
+const COLE=[[5,'Barrio Nágera'],[7,'Villa Lugano'],[9,'Puente La Noria'],[10,'Lanús'],[17,'Villa Insuperable'],[20,'Parque Avellaneda'],[22,'Constitución'],[26,'Liniers'],[28,'Puente La Noria'],[33,'La Boca'],[45,'Constitución'],[50,'Barracas'],[56,'Villa Celina'],[59,'Escobar'],[61,'Constitución'],[62,'Liniers'],[67,'Barracas'],[70,'Villa Madero'],[75,'Ciudad Universitaria'],[91,'Barrio Mitre'],[92,'Liniers'],[93,'Constitución'],[99,'Pompeya'],[100,'Lanús'],[101,'Liniers'],[106,'Liniers'],[108,'Mataderos'],[109,'Aeroparque'],[111,'Caseros'],[115,'Liniers'],[129,'Avellaneda'],[130,'Ciudad Universitaria'],[132,'Lomas de Zamora'],[140,'Villa Lugano'],[143,'Ezeiza'],[150,'Palermo'],[152,'Olivos'],[195,'La Plata']];
+const PARADAS=['Av. Ramos Mejía','Pza. Fuerza Aérea','Av. del Libertador','Av. Antártida Argentina','Pza. Canadá'];
+COLE.forEach(([n,d],i)=>LINES.colectivo.push({id:String(n),dest:d,from:'Parada '+(i%8+1)+' · '+PARADAS[i%5],freq:5+(i*3)%11,price:'$ 371',status:n===62?'Parada trasladada':'Normal',warn:n===62?'La parada se trasladó 50 m por obras en Av. Ramos Mejía.':null,stops:['Retiro',PARADAS[i%5],'Av. Santa Fe','Plaza Italia','Av. Cabildo','Belgrano',d],gap:6}));
+[['Mar del Plata','Flechabus','12','$ 32.400'],['Rosario','Chevallier','22','$ 21.800'],['Córdoba','Andesmar','40','$ 48.300'],['Mendoza','CATA','45','$ 61.000'],['Paraná','Flechabus','34','$ 29.900'],['Bariloche','Vía Bariloche','60','$ 98.500'],['Posadas','Crucero del Norte','55','$ 72.000'],['Bahía Blanca','Plusmar','18','$ 41.200'],['Tucumán','La Veloz del Norte','48','$ 79.000'],['Neuquén','El Valle','62','$ 84.000']].forEach(([d,e,p,pr],i)=>LINES.omnibus.push({id:d,sub:e,dest:d,from:'Terminal Retiro · plataforma '+p,freq:60+i*15,price:pr,status:i===1?'Cambio de plataforma':'Normal',warn:i===1?'Salida de las 16:45 reprogramada a la plataforma 51.':null,stops:['Retiro','Terminal Dock Sud',d],gap:120,omni:true}));
+const label=(m,l)=>m==='tren'?l.id:(m==='omnibus'?l.id:l.id);
+const nextDeps=(l,n=4,off=0)=>{const out=[];const first=Math.ceil((NOW+2+off)/l.freq)*l.freq+((l.id.length*3)%l.freq);for(let i=0;i<n;i++)out.push(first+i*l.freq);return out;};
+
+/* rutas */
+const W=(min,to,ins)=>({t:'walk',min,to,ins});
+const L=(m,id,dest,from,to,dep,dur,stopsList,where)=>({t:m,id,dest,from,to,dep,dur,stops:stopsList,where});
+const DEST={
+ 'Olivos':{sub:'Estación Olivos, Vicente López',km:'12 km',pos:[60,40],opts:[
+   {tag:'Más rápido',legs:[W(6,'Retiro Mitre · andén 3','Cruzá el hall central y seguí las señales azules del tren.'),L('tren','Mitre','Tigre','Retiro','Olivos',NOW+6,26,LINES.tren[0].stops.slice(0,7),'andén 3')],price:'$ 280'},
+   {acc:true,legs:[W(4,'Parada 6 · Pza. Fuerza Aérea','Salí por Av. Ramos Mejía, sin escaleras.'),L('colectivo','152','Olivos','Pza. Fuerza Aérea','Av. Maipú y Corrientes',NOW+8,33,['Pza. Fuerza Aérea','Av. Santa Fe','Plaza Italia','Av. Cabildo','Puente Saavedra','Av. Maipú y Corrientes'],'parada 6'),W(4,'Olivos','')],price:'$ 371'},
+   {legs:[W(5,'Retiro · andén Subte C','Bajá por la escalera del acceso Subte C.'),L('subte','C','Constitución','Retiro','Diagonal Norte',NOW+7,6,['Retiro','Gral. San Martín','Lavalle','Diagonal Norte'],'andén C'),W(3,'Parada Carlos Pellegrini',''),L('colectivo','59','Escobar','Carlos Pellegrini','Olivos',NOW+19,34,['Carlos Pellegrini','Av. Santa Fe','Av. Cabildo','Puente Saavedra','Olivos'],'parada Pellegrini')],price:'$ 1.371'}]},
+ 'UTDT · Núñez':{sub:'Av. Figueroa Alcorta 7350',km:'9 km',pos:[110,52],opts:[
+   {tag:'Más rápido',legs:[W(6,'Retiro Mitre · andén 3','Cruzá el hall central y seguí las señales azules del tren.'),L('tren','Mitre','Tigre','Retiro','Núñez',NOW+6,14,LINES.tren[0].stops.slice(0,4),'andén 3'),W(9,'UTDT','Salí por Av. Libertador hacia el río.')],price:'$ 280'},
+   {acc:true,legs:[W(3,'Parada 4 · Av. del Libertador','Salí por la rampa del hall central.'),L('colectivo','130','Ciudad Universitaria','Av. del Libertador','Av. Figueroa Alcorta y Udaondo',NOW+7,27,['Av. del Libertador','Palermo Chico','Av. Figueroa Alcorta','Udaondo'],'parada 4'),W(5,'UTDT','')],price:'$ 371'},
+   {legs:[W(4,'Parada 5 · Pza. Fuerza Aérea',''),L('colectivo','75','Ciudad Universitaria','Pza. Fuerza Aérea','Ciudad Universitaria',NOW+9,31,['Pza. Fuerza Aérea','Av. Libertador','Belgrano','Ciudad Universitaria'],'parada 5'),W(7,'UTDT','')],price:'$ 371'}]},
+ 'Constitución':{sub:'Estación Constitución, CABA',km:'4 km',pos:[205,188],opts:[
+   {tag:'Más rápido',legs:[W(4,'Retiro · andén Subte C','Bajá por la escalera del acceso Subte C, a tu izquierda.'),L('subte','C','Constitución','Retiro','Constitución',NOW+5,18,LINES.subte[0].stops,'andén C')],price:'$ 1.000'},
+   {acc:true,legs:[W(3,'Parada 2 · Av. Ramos Mejía','Salí por la rampa del hall central.'),L('colectivo','45','Constitución','Av. Ramos Mejía','Constitución',NOW+6,29,['Av. Ramos Mejía','Av. Paseo Colón','San Telmo','Constitución'],'parada 2')],price:'$ 371'},
+   {legs:[W(2,'Parada 1 · Av. Ramos Mejía',''),L('colectivo','22','Constitución','Av. Ramos Mejía','Constitución',NOW+4,34,['Av. Ramos Mejía','Av. Leandro N. Alem','Av. Belgrano','Constitución'],'parada 1')],price:'$ 371'}]},
+ 'Tigre':{sub:'Estación Tigre',km:'28 km',pos:[22,18],opts:[
+   {tag:'Más rápido',legs:[W(6,'Retiro Mitre · andén 3','Cruzá el hall central y seguí las señales azules del tren.'),L('tren','Mitre','Tigre','Retiro','Tigre',NOW+6,58,LINES.tren[0].stops,'andén 3')],price:'$ 280'},
+   {legs:[W(4,'Parada 8 · Pza. Fuerza Aérea',''),L('colectivo','59','Escobar','Pza. Fuerza Aérea','Tigre Centro',NOW+8,82,['Pza. Fuerza Aérea','Av. Santa Fe','Av. Cabildo','Panamericana','Tigre Centro'],'parada 8')],price:'$ 371'}]},
+ 'Mar del Plata':{sub:'Terminal de Ómnibus Mar del Plata',km:'400 km',pos:[300,196],opts:[
+   {tag:'Directo',legs:[W(8,'Terminal Retiro · plataforma 12','Salí del hall hacia la Terminal de Ómnibus. Seguí las señales magenta.'),L('omnibus','Mar del Plata','Mar del Plata','Terminal Retiro','Mar del Plata',NOW+24,330,['Terminal Retiro','Dolores','Mar del Plata'],'plataforma 12')],price:'$ 32.400'}]}
+};
+const optDur=o=>{let t=0,s=NOW;o.legs.forEach(g=>{if(g.t==='walk'){s+=g.min}else{s=Math.max(s,g.dep)+g.dur}});return s-NOW;};
+const optTimes=o=>{let s=NOW;const rows=[];o.legs.forEach(g=>{if(g.t==='walk'){rows.push(s);s+=g.min}else{s=Math.max(s,g.dep);rows.push(s);s+=g.dur}});return {rows,end:s};};
+const fmtDur=m=>m>=60?Math.floor(m/60)+' h '+(m%60?m%60+' min':''):m+' min';
+
+/* ---------- componentes ---------- */
+const badge=(m,txt,cls='')=>`<span class="badge ${cls}" style="background:${M[m].c}">${ico(m)}${txt}</span>`;
+const walkLeg=min=>`<span class="walk">${SV.walk}<sub>${min}</sub></span>`;
+const legsHTML=legs=>legs.map(g=>g.t==='walk'?walkLeg(g.min):badge(g.t,g.id)).join('<span class="sep">›</span>');
+const topbar=(title,opt={})=>`<div class="top pad safe${opt.white?'':' bk'}">${opt.noback?'':`<button class="back" data-back aria-label="Volver">${SV.back}</button>`}<div class="t">${title}</div>${opt.right||''}</div>`;
+function mapSVG(o,dest,activeIdx){
+  const [ex,ey]=DEST[dest].pos;const sx=238,sy=128;const W2=390,H2=200;
+  let s=`<svg class="map" viewBox="0 0 ${W2} ${H2}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mapa del recorrido"><rect width="${W2}" height="${H2}" fill="#eef0ec"/><path d="M262 0H390V200H300C290 160 275 120 268 80 264 50 262 25 262 0z" fill="#cfe1ee"/>`;
+  for(let i=0;i<12;i++)s+=`<path d="M${-20+i*36} 0 L${10+i*36} 200" stroke="#fff" stroke-width="${i%4?3:6}"/>`;
+  for(let j=0;j<8;j++)s+=`<path d="M0 ${j*28} L270 ${10+j*28}" stroke="#fff" stroke-width="${j%3?3:6}"/>`;
+  const legs=o.legs;const n=legs.length;const pts=[[sx,sy]];
+  for(let i=1;i<=n;i++){const t=i/n;pts.push([sx+(ex-sx)*t+(i<n?(i%2?18:-14):0),sy+(ey-sy)*t+(i<n?(i%2?-10:12):0)]);}
+  legs.forEach((g,i)=>{const [a,b]=pts[i],[c,d]=pts[i+1];const col=g.t==='walk'?'#5f6368':M[g.t].c;const op=activeIdx==null||activeIdx===i?1:.35;
+    s+=g.t==='walk'?`<path d="M${a} ${b}L${c} ${d}" stroke="${col}" stroke-width="5" stroke-dasharray="1 8" stroke-linecap="round" opacity="${op}"/>`:`<path d="M${a} ${b}L${c} ${d}" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M${a} ${b}L${c} ${d}" stroke="${col}" stroke-width="6" stroke-linecap="round" opacity="${op}"/>`;});
+  s+=`<circle cx="${sx}" cy="${sy}" r="8" fill="#1A73E8" stroke="#fff" stroke-width="3"/><g transform="translate(${ex-12} ${ey-26})"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="#D93025" transform="scale(1.1)"/></g><text x="${sx+12}" y="${sy+20}" font-size="11" font-family="Archivo" font-weight="700" fill="#000">Retiro</text></svg>`;
+  return s;
+}
+
+/* ---------- pantallas ---------- */
+const S={};
+let LOGO_DONE=false;
+function logoHTML(){const first=!LOGO_DONE;LOGO_DONE=true;
+ if(first&&!matchMedia('(prefers-reduced-motion: reduce)').matches){[[600,'p1'],[1350,'p2'],[2000,'p3']].forEach(([ms,c])=>setTimeout(()=>{const l=document.querySelector('.lg.run');if(l)l.classList.add(c)},ms));}
+ return `<div class="logo lg ${first?'run':'fin'}" aria-label="Punto Medio"><span class="lt">PUNT</span><i class="o1"></i><span class="lt">&nbsp;MEDI</span><i class="o2"></i></div>`;}
+S.home=()=>`<div class="scr"><div class="top pad safe bk">${logoHTML()}<button class="menu" data-go="menu" aria-label="Menú">${SV.menu}</button></div>
+ <div class="pad">
+  <div class="where"><i></i>Estás en Retiro</div>
+  <div class="h1">¿A dónde vas?</div>
+  <button class="search" data-go="buscar">${SV.search}Buscá un destino</button>
+  <div class="chips"><button class="chip" data-route="UTDT · Núñez">${SV.star}UTDT</button><button class="chip" data-route="Olivos">Casa · Olivos</button><button class="chip" data-route="Constitución">Constitución</button></div>
+  <div class="h2" style="margin-top:26px">Salidas desde Retiro</div>
+  <div class="grid">
+   ${[['subte','Línea C','a Constitución · 3 min'],['tren','Mitre · San Martín · Belgrano Norte','Tigre · 14:12'],['colectivo','38 líneas','152 a Olivos · 2 min'],['omnibus','Terminal · 75 plataformas','Mar del Plata · 14:30']].map(([m,s,n])=>`<button class="tile" style="background:${M[m].c}" data-go="medio" data-m="${m}">${ico(m)}<b>${M[m].n}</b><span>${s}</span><em>${n}</em></button>`).join('')}
+  </div>
+  <button class="planocard" data-go="plano"><span class="thumb">${isoSVG(180,{nopins:true,vb:"-700 -330 1300 720"})}</span><div><b>Mapa 3D de Retiro</b><small>Mirá dónde está cada transporte</small></div>${SV.chev}</button>
+  <button class="card alert" data-go="alertas">${SV.warn}<div><b>${alertCount()} alertas en Retiro</b><small>Mitre ramal B. Mitre con demora de 10 min</small></div>${SV.chev}</button>
+  <button class="card soft" data-go="acces">${SV.acc}<div><b>Accesibilidad</b><small>Ascensores, rampas y escaleras en Retiro</small></div>${SV.chev}</button>
+  <p class="foot">Prototipo · horarios, líneas y alertas son datos de ejemplo.</p>
+ </div></div>`;
+
+S.buscar=(p)=>`<div class="scr">${topbar('')}
+ <div class="pad">
+  <div class="od"><div class="dots"><i></i><u></u>${SV.pin}</div><div class="f"><div>Retiro · Hall Mitre</div><input id="q" placeholder="¿A dónde vas?" value="${p&&p.q||''}" autocomplete="off" enterkeyhint="search"></div><span class="swap" aria-hidden="true">⇅</span></div>
+  <div id="results"></div>
+ </div></div>`;
+function renderResults(){const box=document.getElementById('results');if(!box)return;const v=(document.getElementById('q').value||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const keys=Object.keys(DEST).filter(k=>!v||k.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(v));
+  box.innerHTML=(v?'<div class="lab" style="margin:18px 0 4px">Resultados</div>':'<div class="lab" style="margin:18px 0 4px">Sugerencias</div>')+
+   (keys.length?keys.map(k=>`<button class="res" data-route="${k}">${SV.pinG}<div><b>${k}</b><small>${DEST[k].sub}</small></div><em>${DEST[k].km}</em></button>`).join(''):`<p class="mute sm" style="margin-top:14px">En el prototipo probá con Olivos, UTDT, Constitución, Tigre o Mar del Plata.</p>`)+
+   (v?'':`<div class="lab" style="margin:22px 0 4px">Recientes</div>`+['UTDT · Núñez','Constitución'].map(k=>`<button class="res" data-route="${k}">${SV.clock}<div><b>${k}</b><small>${DEST[k].sub}</small></div></button>`).join(''));}
+
+let filt='mejores';
+S.opciones=(p)=>{const d=DEST[p.dest];let opts=d.opts.map((o,i)=>({o,i}));
+  if(filt==='trasbordos')opts.sort((a,b)=>a.o.legs.filter(g=>g.t!=='walk').length-b.o.legs.filter(g=>g.t!=='walk').length||optDur(a.o)-optDur(b.o));
+  else if(filt==='accesible')opts=opts.filter(x=>x.o.acc).concat(opts.filter(x=>!x.o.acc));
+  else opts.sort((a,b)=>optDur(a.o)-optDur(b.o));
+  return `<div class="scr">${topbar('Retiro → '+p.dest)}<div class="pad">
+  <button class="when">Salir ahora ${SV.down}</button>
+  <div class="chips" style="margin:0 0 6px">${[['mejores','Mejores'],['trasbordos','Menos trasbordos'],['accesible','Accesible']].map(([k,t])=>`<button class="chip ${filt===k?'on':''}" data-filt="${k}">${t}</button>`).join('')}</div>
+  ${opts.map(({o,i})=>{const tm=optTimes(o);const first=o.legs.find(g=>g.t!=='walk');return `<button class="opt" data-go="detalle" data-dest="${p.dest}" data-i="${i}">
+   ${o.tag?`<span class="tag">${o.tag.toUpperCase()}</span>`:''}
+   <div class="r1"><span class="dur">${fmtDur(optDur(o))}</span><span class="hrs num">${hhmm(NOW)} – ${hhmm(tm.end)}</span></div>
+   <div class="legs">${legsHTML(o.legs)}</div>
+   <div class="r3"><span>${o.acc?'♿ Sin escaleras · ':''}${hhmm(first.dep)} desde ${first.from}, ${first.where}</span><span style="white-space:nowrap">${o.price}</span></div></button>`}).join('')}
+  </div></div>`;};
+
+S.detalle=(p)=>{const o=DEST[p.dest].opts[p.i];const tm=optTimes(o);
+  let tl='';o.legs.forEach((g,k)=>{const t=tm.rows[k];
+   if(g.t==='walk'){tl+=`<div class="st"><div class="tm num">${hhmm(t)}</div><div class="rail"><i></i><u class="walkline"></u></div><div class="bd"><b>${k===0?'Retiro · Hall Mitre':(o.legs[k-1].to)}</b><small>${k===0?'Tu ubicación':''}</small>
+     <div class="row" style="color:var(--walk)">${walkLeg(g.min)}<span class="sm mute">Caminá ${g.min} min hasta ${g.to}</span></div>
+     ${g.ins?`<small>${g.ins}</small>`:''}${k<o.legs.length-1?`<button class="gv" data-guia="${p.dest}" data-i="${p.i}" data-leg="${k}">${SV.cam}Guía visual</button>`:''}</div></div>`;}
+   else{tl+=`<div class="st"><div class="tm num">${hhmm(t)}</div><div class="rail"><i style="border-color:${M[g.t].c}"></i><u style="background:${M[g.t].c}"></u></div><div class="bd"><b>${g.from} · ${g.where}</b>
+     <div class="row">${badge(g.t,g.id)}<span class="sm" style="font-weight:600">→ ${g.dest}</span></div>
+     <small>${g.stops.length-1} paradas · ${fmtDur(g.dur)} · bajás en ${g.to}</small></div></div>`;}});
+  tl+=`<div class="st"><div class="tm num">${hhmm(tm.end)}</div><div class="rail"><i style="background:#000"></i></div><div class="bd"><b>${p.dest}</b><small>Destino</small></div></div>`;
+  return `<div class="scr" style="padding-bottom:0">${topbar('Retiro → '+p.dest)}${mapSVG(o,p.dest)}
+   <div class="pad"><div class="sum"><b>${fmtDur(optDur(o))}</b><span class="mute sm">Llegás ${hhmm(tm.end)} · ${o.price}</span></div><div class="legs">${legsHTML(o.legs)}</div><div class="tl">${tl}</div></div>
+   <div class="sticky"><button class="btn" data-go="viaje" data-dest="${p.dest}" data-i="${p.i}" data-step="0" style="margin:0">Iniciar viaje</button></div></div>`;};
+
+S.viaje=(p)=>{const o=DEST[p.dest].opts[p.i];const g=o.legs[p.step];const tm=optTimes(o);const last=p.step===o.legs.length-1;const nx=o.legs[p.step+1];
+  const prog=`<div class="prog">${o.legs.map((_,k)=>`<i class="${k<=p.step?'on':''}"></i>`).join('')}</div>`;
+  if(g.t==='walk'){const m=g.min*70;
+   return `<div class="scr" style="padding-bottom:0"><div class="instr safe">${SV.up}<div><b>${m} m</b><span>Caminá hasta ${g.to}</span></div></div>${mapSVG(o,p.dest,p.step)}
+    <div class="sheet pad"><div class="grab"></div>${prog}<div class="sum" style="margin-top:0"><b>${g.min} min</b><span class="mute sm">${m} m · llegás ${hhmm(tm.end)}</span></div>
+    ${g.ins?`<p class="sm mute" style="margin:2px 0 0;line-height:1.4">${g.ins}</p>`:''}
+    ${last?'':`<button class="btn" data-guia="${p.dest}" data-i="${p.i}" data-leg="${p.step}">${SV.cam}Abrir guía visual</button>`}
+    ${nx?`<div class="lab" style="margin-top:22px">Después</div><div class="row" style="display:flex;align-items:center;gap:10px;margin-top:10px">${badge(nx.t,nx.id,'lg')}<span class="sm" style="font-weight:600">→ ${nx.dest}</span></div><p class="xs mute" style="margin:8px 0 0">Sale ${hhmm(nx.dep)} · ${nx.where} · bajás en ${nx.to}</p>`:''}
+    <button class="btn o" data-go="viaje" data-dest="${p.dest}" data-i="${p.i}" data-step="${last?'end':p.step+1}">${last?'Terminar viaje':'Siguiente paso'}</button>
+    <button class="btn o" style="border:0;margin-top:4px;color:var(--bad)" data-home>Cancelar viaje</button></div></div>`;}
+  const c=M[g.t].c;const n=g.stops.length;const cur=Math.max(0,n-4);
+  return `<div class="scr"><div class="hero" style="background:linear-gradient(90deg,#fff 0%,${c}55 35%,${c} 100%)">${topbar('',{white:true})}<div class="pad">${badge(g.t,g.id+' → '+g.dest,'lg inv')}<div class="h1" style="margin-top:14px">Bajás en ${g.to}</div><p style="margin:6px 0 0;font-weight:400;font-size:14px">En ${n-1-cur} paradas · ${hhmm(g.dep+g.dur)}</p></div></div>
+   <div class="pad">${prog.replace('margin:4px 0 12px','margin:14px 0 6px')}
+   <ul class="stops" style="--c:${c}">${g.stops.map((s,k)=>`<li class="${k<cur?'done':''}${k>cur?' fut':''}${k===cur||k===n-1?' big':''}"><i></i><span>${s}${k===cur?'<small>Estás acá</small>':''}</span><em class="num">${hhmm(g.dep+Math.round(g.dur*k/(n-1)))}</em></li>`).join('')}</ul>
+   <div class="card soft" style="margin-top:16px">${SV.clock}<div><b>Te avisamos antes de bajar</b><small>Vibración una parada antes: ${g.stops[n-2]||g.from}</small></div></div>
+   <button class="btn" data-go="viaje" data-dest="${p.dest}" data-i="${p.i}" data-step="${last?'end':p.step+1}">${last?'Terminar viaje':'Bajé · siguiente paso'}</button>
+   <button class="btn o" style="border:0;margin-top:4px;color:var(--bad)" data-home>Cancelar viaje</button></div></div>`;};
+
+S.medio=(p)=>{const m=p.m,c=M[m].c,ls=LINES[m];
+  return `<div class="scr"><div class="hero" style="background:linear-gradient(90deg,#fff 0%,${c}55 35%,${c} 100%)">${topbar('',{white:true})}<div class="pad" style="display:flex;align-items:center;gap:12px">${ico(m,'ico" style="width:46px;height:46px')}<div><div class="h1">${M[m].n}</div><div style="font-size:13px;font-weight:400;margin-top:4px">${ls.length} ${m==='omnibus'?'destinos':'líneas'} desde Retiro</div></div></div></div>
+  <div class="pad">${ls.length>8?`<label class="filter">${SV.search}<input id="lf" placeholder="Buscá ${m==='omnibus'?'un destino':'una línea'}" autocomplete="off"></label>`:''}
+  <div id="llist">${lineRows(m,'')}</div></div></div>`;};
+function lineRows(m,f){const ls=LINES[m];f=(f||'').toLowerCase();
+  return ls.map((l,i)=>({l,i})).filter(({l})=>!f||(l.id+' '+l.dest).toLowerCase().includes(f)).map(({l,i})=>{const d=nextDeps(l,2);
+   return `<button class="lrow" data-go="linea" data-m="${m}" data-li="${i}"><div class="mid">${badge(m,l.id)}<b>${l.sub&&m==='tren'?l.sub:(m==='omnibus'?l.sub:'→ '+l.dest)}</b><small class="num">${m==='omnibus'?hhmm(d[0])+' · '+l.from.split('· ')[1]:hhmm(d[0])+' · '+hhmm(d[1])+' · '+l.from.split(' · ')[1]}</small></div><div class="rt ${l.status==='Normal'?'ok':'bad'}">${l.status}</div>${SV.chev}</button>`}).join('')||'<p class="mute sm" style="margin-top:14px">No hay resultados.</p>';}
+
+S.linea=(p)=>{const m=p.m,l=LINES[m][p.li],c=M[m].c;const d=nextDeps(l,5);
+  return `<div class="scr"><div class="hero" style="background:linear-gradient(90deg,#fff 0%,${c}55 35%,${c} 100%)">${topbar('',{white:true})}<div class="pad">${badge(m,l.id+(l.sub&&m==='tren'?' · '+l.sub:''),'lg inv')}<div class="h1" style="margin-top:14px">Retiro → ${l.dest}</div>
+   <div class="facts"><div><b>${m==='omnibus'?l.sub:'Cada '+l.freq+' min'}</b>${m==='omnibus'?'Empresa':'Frecuencia'}</div><div><b>${l.price}</b>${m==='omnibus'?'Pasaje':'Tarifa SUBE'}</div><div><b>${l.from.split(' · ')[1]}</b>Sale de</div></div></div></div>
+  <div class="pad">${l.warn?`<div class="note">${SV.warn}<span>${l.warn}</span></div>`:''}
+   <div class="lab" style="margin-top:20px">Próximas salidas</div>
+   ${d.map((t,k)=>{const mins=t-NOW;return `<div class="dep"><span class="h num">${hhmm(t)}</span><div><b>${l.dest}${m==='tren'&&k===2?' (rápido)':''}</b><small>${l.from.split(' · ')[1]}</small></div><em class="${mins<=8?'soon':''}">${mins<60?'en '+mins+' min':fmtDur(mins)}</em></div>`}).join('')}
+   <button class="btn" data-guia-line="${m}" data-li="${p.li}">${SV.cam}Cómo llego ${m==='colectivo'?'a la parada':(m==='omnibus'?'a la plataforma':'al andén')}</button>
+   <button class="btn o" data-go="recorrido" data-m="${m}" data-li="${p.li}">Ver recorrido</button>
+   <button class="btn o" data-go="reportar" data-m="${m}" data-li="${p.li}">${SV.flag}Reportar un problema</button></div></div>`;};
+
+S.recorrido=(p)=>{const m=p.m,l=LINES[m][p.li],c=M[m].c;const t0=nextDeps(l,1)[0];
+  return `<div class="scr"><div class="hero" style="background:linear-gradient(90deg,#fff 0%,${c}55 35%,${c} 100%);padding-bottom:14px">${topbar(l.id+(l.sub?' · '+l.sub:''),{white:true})}<div class="pad" style="font-size:13px;font-weight:400;margin-top:-6px">Salida ${hhmm(t0)} · ${l.stops.length} paradas</div></div>
+  <div class="pad"><ul class="stops" style="--c:${c};margin-top:14px">${l.stops.map((s,k)=>`<li class="${k===0||k===l.stops.length-1?'big':''}"><i></i><span>${s}</span><em class="num">${hhmm(t0+Math.round(l.gap*k))}</em></li>`).join('')}</ul></div></div>`;};
+
+S.alertas=()=>{const A=[];['subte','tren','colectivo','omnibus'].forEach(m=>LINES[m].forEach((l,i)=>{if(l.warn)A.push({m,l,i})}));
+  return `<div class="scr">${topbar('Alertas en Retiro')}<div class="pad">${A.map(({m,l,i})=>`<button class="lrow" data-go="linea" data-m="${m}" data-li="${i}" style="align-items:flex-start">${SV.warn.replace('<svg ','<svg style="width:22px;height:22px;flex:none;margin-top:2px" ')}<div class="mid">${badge(m,l.id+(l.sub&&m==='tren'?' · '+l.sub:''))}<b>${l.status}</b><small style="line-height:1.4">${l.warn}</small></div></button>`).join('')}${REPORTS.map(r=>`<div class="lrow" style="align-items:flex-start">${SV.user}<div class="mid">${r.m?badge(r.m,r.what):`<b style="margin-top:0">${r.what}</b>`}<b>${r.cat}</b><small style="line-height:1.4">Reportado por usuarios · ${r.n} ${r.n>1?'reportes':'reporte'} · hace ${r.ago}</small></div></div>`).join('')}
+  <button class="btn o" data-go="reportar">${SV.flag}Reportar un problema</button></div></div>`;};
+
+S.acces=()=>`<div class="scr">${topbar('Accesibilidad')}<div class="pad">
+  <p class="sm mute" style="margin:0 0 6px">Estado en tiempo real de Retiro (datos de ejemplo)</p>
+  ${[['Ascensor Hall Mitre','Funciona','ok'],['Ascensor acceso Subte C','Funciona','ok'],['Escalera mecánica Subte C','Fuera de servicio','bad'],['Ascensor Retiro San Martín','Funciona','ok'],['Rampa Terminal de Ómnibus','Funciona','ok'],['Baños accesibles','Hall central',''],['Mostrador de asistencia','Hall Mitre','']].map(([a,b,c])=>`<div class="acc"><span style="font-weight:600;font-size:14px">${a}</span><span class="${c}">${b}</span></div>`).join('')}
+  <button class="btn" data-guia-acc>${SV.acc.replace('#000','#fff')}Guiarme sin escaleras</button>
+  <button class="btn o" data-go="reportar" data-pre="acc">${SV.flag}Reportar un problema</button></div></div>`;
+
+S.menu=()=>`<div class="scr">${topbar('Menú')}<div class="pad">
+ <button class="mitem" data-home>Inicio</button>
+ ${['subte','tren','colectivo','omnibus'].map(m=>`<button class="mitem" data-go="medio" data-m="${m}">${ico(m)}${M[m].n}</button>`).join('')}
+ <button class="mitem" data-go="plano">Mapa 3D de Retiro</button><button class="mitem" data-go="alertas">Alertas</button><button class="mitem" data-go="acces">Accesibilidad</button><button class="mitem" data-go="reportar">Reportar un problema</button><button class="mitem" data-go="cuenta">${USER?'Mi cuenta · '+USER.name:'Iniciar sesión'}</button>
+ <p class="foot">Para consultar no hace falta registrarse. Solo pedimos iniciar sesión para reportar un problema.</p></div></div>`;
+
+
+function alertCount(){let n=REPORTS.length;['subte','tren','colectivo','omnibus'].forEach(m=>LINES[m].forEach(l=>{if(l.warn)n++}));return n;}
+const CENTROS=[['Retiro','CABA',true],['Constitución','CABA'],['Once','CABA'],['Federico Lacroze','CABA'],['Liniers','CABA'],['Pacífico','CABA'],['Puente Saavedra','Vicente López'],['Morón','Provincia de Buenos Aires'],['Rosario Norte','Santa Fe'],['Córdoba · Terminal','Córdoba'],['Mendoza · Terminal','Mendoza']];
+S.centros=()=>`<div class="scr">${topbar('Centros de trasbordo')}<div class="pad">
+  <div class="esc">${SV.cone}<div><b>Este prototipo desarrolla Retiro como caso de estudio.</b><small>Punto Medio es un proyecto de tesis pensado para ser escalable: el mismo sistema de identidad, comunicación y orientación puede aplicarse a cualquier centro de trasbordo del país, a partir del relevamiento de cada uno.</small></div></div>
+  <div class="lab" style="margin-top:22px">Retiro y otros centros donde podría aplicarse</div>
+  ${CENTROS.map(([n,z,on])=>`<button class="cen" data-centro="${n}"><span class="dot ${on?'on':''}"></span><b>${n}<span class="mute xs" style="display:block;margin-top:2px">${z}</span></b><em class="${on?'on':''}">${on?'CASO DE ESTUDIO':'ESCALABLE'}</em></button>`).join('')}
+ </div></div>`;
+const HOT=[['omnibus',300,130],['tren',394,180,3],['tren',505,243,5],['tren',640,315,0],['subte',591,363,0],['colectivo',276,260],['colectivo',526,405]];
+S.plano=()=>`<div class="scr">${topbar('Mapa 3D de Retiro')}<div class="pad">
+  <p class="sm mute" style="margin:0">Arrastrá para girar · pellizcá o usá + − para acercarte.</p>
+  <div class="plano3d"><div id="iso"></div><div class="zoom"><button data-zoom="1" aria-label="Acercar">+</button><button data-zoom="-1" aria-label="Alejar">−</button></div><div class="rot"><button data-rot="-90" aria-label="Girar a la izquierda">↺</button><span id="isoang"></span><button data-rot="90" aria-label="Girar a la derecha">↻</button></div></div>
+  <div class="lab" style="margin-top:14px">En este centro</div>
+  <div class="mlist">
+   <button class="lrow" data-go="linea" data-m="subte" data-li="0"><div class="mid">${badge('subte','C')}<b>Subte C · a Constitución</b><small>Acceso frente al Mitre · 40 m</small></div>${SV.chev}</button>
+   <button class="lrow" data-go="medio" data-m="tren"><div class="mid">${badge('tren','Mitre · San Martín · Belgrano N.')}<b>Estaciones de tren</b><small>Mitre: estás acá · San Martín y Belgrano: 250 m</small></div>${SV.chev}</button>
+   <button class="lrow" data-go="medio" data-m="colectivo"><div class="mid">${badge('colectivo','38 líneas')}<b>Paradas de colectivo</b><small>Av. Ramos Mejía · paradas 1 a 9 · 90 m</small></div>${SV.chev}</button>
+   <button class="lrow" data-go="medio" data-m="omnibus"><div class="mid">${badge('omnibus','75 plataformas')}<b>Terminal de Ómnibus</b><small>Al final de Av. Ramos Mejía · 600 m</small></div>${SV.chev}</button>
+  </div></div></div>`;
+
+
+/* ---------- plano 3D girable (volúmenes con forma) ---------- */
+const ISO={W:1520,H:880,cx:760,cy:440,ang:180,
+ flats:[[-40,-40,1560,920,'#F7F7F7'],[0,360,1520,610,'#E4E4E4'],[1450,0,1520,880,'#E4E4E4'],[0,0,60,880,'#E4E4E4'],[600,60,644,360,'#E4E4E4'],[620,610,664,880,'#E4E4E4'],[870,60,910,360,'#E4E4E4'],
+  [80,70,580,340,'#EFEFEF'],[664,70,854,340,'#EFEFEF'],[930,70,1430,340,'#EFEFEF'],
+  [395,732,600,866,'#E2E2E2'],[700,732,940,866,'#E2E2E2'],[995,700,1395,866,'#E2E2E2'],[1000,584,1420,594,'#FDBD47']],
+ obs:[],
+ labels:[['AV. RAMOS MEJÍA',775,384,'x',30,'#8C8C8C',700],['AV. DEL LIBERTADOR',1485,250,'y',30,'#8C8C8C',700],['AV. ANTÁRTIDA ARGENTINA',30,560,'y',26,'#8C8C8C',700],['PLAZA FUERZA AÉREA',1300,322,'x',20,'#ABABAB',600]]};
+(()=>{const O=ISO.obs,nz=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l]};
+ const area=p=>{let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1]}return s/2};
+ const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+ const ngon=(cx,cy,r,n=8,ry=r)=>Array.from({length:n},(_,i)=>{const t=i/n*Math.PI*2+Math.PI/n;return [cx+r*Math.cos(t),cy+ry*Math.sin(t)]});
+ const capsule=(x0,y0,x1,y1,n=8)=>{const r=(y1-y0)/2,cy=(y0+y1)/2,p=[];for(let i=0;i<=n;i++){const t=-Math.PI/2+Math.PI*i/n;p.push([x1-r+r*Math.cos(t),cy+r*Math.sin(t)])}for(let i=0;i<=n;i++){const t=Math.PI/2+Math.PI*i/n;p.push([x0+r+r*Math.cos(t),cy+r*Math.sin(t)])}return p};
+ const add=(F,c,z0)=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;F.forEach(f=>f.p.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}));F.forEach(f=>f.c=f.c||c);O.push({F,bb:[x0,y0,x1,y1],z0})};
+ const walls=(p,z0,z1)=>{const s=Math.sign(area(p)),F=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],dx=b[0]-a[0],dy=b[1]-a[1];F.push({p:[[a[0],a[1],z0],[b[0],b[1],z0],[b[0],b[1],z1],[a[0],a[1],z1]],n:nz([s*dy,-s*dx,0])})}return F};
+ const prism=(p,z0,z1,c)=>add([...walls(p,z0,z1),{p:p.map(q=>[q[0],q[1],z1]),n:[0,0,1],top:1}],c,z0);
+ const pyramid=(p,z0,z1,c)=>{const cx=p.reduce((s,q)=>s+q[0],0)/p.length,cy=p.reduce((s,q)=>s+q[1],0)/p.length,F=[];
+  for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];const u=[b[0]-a[0],b[1]-a[1],0],v=[cx-a[0],cy-a[1],z1-z0];let n=nz([u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]);const mx=(a[0]+b[0])/2-cx,my=(a[1]+b[1])/2-cy;if(n[0]*mx+n[1]*my<0)n=n.map(k=>-k);
+   F.push({p:[[a[0],a[1],z0],[b[0],b[1],z0],[cx,cy,z1]],n})}add(F,c,z0)};
+ // techo a dos aguas o bóveda; ax:'x' cumbrera paralela a x, 'y' paralela a y. w: con paredes hasta z0
+ const roof=(kind,x0,y0,x1,y1,z0,h,ax,c,wl=true,n=10)=>{const F=[];const sw=ax==='y';
+  const u0=sw?y0:x0,u1=sw?y1:x1,v0=sw?x0:y0,v1=sw?x1:y1,vm=(v0+v1)/2,hw=(v1-v0)/2;
+  const M=(u,v,z)=>sw?[v,u,z]:[u,v,z],N=(nu,nv,nzz)=>nz(sw?[nv,nu,nzz]:[nu,nv,nzz]);
+  const prof=kind==='gable'?[[v0,z0],[vm,z0+h],[v1,z0]]:Array.from({length:n+1},(_,i)=>{const t=Math.PI*i/n;return [vm-hw*Math.cos(t),z0+h*Math.sin(t)]});
+  for(let i=0;i<prof.length-1;i++){const [va,za]=prof[i],[vb,zb]=prof[i+1];const dv=vb-va,dz=zb-za;F.push({p:[M(u0,va,za),M(u1,va,za),M(u1,vb,zb),M(u0,vb,zb)],n:N(0,-dz,dv)})}
+  F.push({p:prof.map(([v,z])=>M(u0,v,z)),n:N(-1,0,0)});F.push({p:prof.map(([v,z])=>M(u1,v,z)),n:N(1,0,0)});
+  if(wl&&z0>0)F.push(...walls(rect(x0,y0,x1,y1),0,z0));add(F,c,0)};
+ const facade=(x0,x1,y,zb,zt,n,w=.5)=>{const o=O[O.length-1],step=(x1-x0)/n;for(let i=0;i<n;i++){const a=x0+step*i+step*(1-w)/2,b=a+step*w;o.F.push({p:[[a,y-.8,zb],[b,y-.8,zb],[b,y-.8,zt],[a,y-.8,zt]],n:[0,-1,0],c:'#FFFFFF',win:1})}};
+ const T=M.tren.c,OM=M.omnibus.c,CO=M.colectivo.c,SU=M.subte.c;
+ const solid=(faces,c,o={})=>{let cx=0,cy=0,cz=0,k=0;faces.forEach(f=>f.p.forEach(q=>{cx+=q[0];cy+=q[1];cz+=q[2];k++}));cx/=k;cy/=k;cz/=k;
+  faces.forEach(f=>{const p=f.p;let n=[0,0,0];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];n[0]+=(a[1]-b[1])*(a[2]+b[2]);n[1]+=(a[2]-b[2])*(a[0]+b[0]);n[2]+=(a[0]-b[0])*(a[1]+b[1]);}n=nz(n);
+   const m=p.reduce((s,q)=>[s[0]+q[0]/p.length,s[1]+q[1]/p.length,s[2]+q[2]/p.length],[0,0,0]);if(n[0]*(m[0]-cx)+n[1]*(m[1]-cy)+n[2]*(m[2]-cz)<0)n=n.map(v=>-v);f.n=n;if(Math.abs(n[2])>.999&&n[2]>0&&!o.shadeTop)f.top=1;});
+  let z0=1e9;faces.forEach(f=>f.p.forEach(q=>z0=Math.min(z0,q[2])));add(faces,c,z0)};
+ const loft=(rings,c,o)=>{const F=[];for(let j=0;j<rings.length-1;j++){const A=rings[j],B=rings[j+1];for(let i=0;i<A.length;i++){const i2=(i+1)%A.length;const q=[A[i],A[i2],B[i2],B[i]];
+   if(Math.hypot(B[i][0]-B[i2][0],B[i][1]-B[i2][1])<.01)F.push({p:[A[i],A[i2],B[i]]});else F.push({p:q});}}
+  const L=rings[rings.length-1];if(Math.hypot(L[0][0]-L[1][0],L[0][1]-L[1][1])>.01)F.push({p:L});solid(F,c,o)};
+ const ring=(p,z)=>p.map(q=>[q[0],q[1],z]);
+ const inset=(x0,y0,x1,y1,d)=>rect(x0+d,y0+d,x1-d,y1-d);
+ const mansard=(x0,y0,x1,y1,z0,z1,d,c)=>loft([ring(rect(x0,y0,x1,y1),z0),ring(inset(x0,y0,x1,y1,d),z1)],c);
+ const dome=(cx,cy,r,z0,h,c,n=14)=>{const R=[];[0,.3,.55,.75,.9,1].forEach(s=>{const t=s*Math.PI/2;const rr=r*Math.cos(t);R.push(ring(ngon(cx,cy,Math.max(rr,.001),n),z0+h*Math.sin(t)))});loft(R,c,{shadeTop:1})};
+ const chamf=(x0,y0,x1,y1,d)=>[[x0+d,y0],[x1-d,y0],[x1,y0+d],[x1,y1-d],[x1-d,y1],[x0+d,y1],[x0,y1-d],[x0,y0+d]];
+ const band=(x0,x1,y,zb,zt,dir,c,n=1,w=1)=>{const o=O[O.length-1],step=(x1-x0)/n;for(let i=0;i<n;i++){const a=x0+step*i+step*(1-w)/2,b=a+step*w,yy=y+dir*.8;o.F.push({p:[[a,yy,zb],[b,yy,zb],[b,yy,zt],[a,yy,zt]],n:[0,dir,0],c,win:1})}};
+ const W='#FFFFFF';
+ // TERMINAL DE ÓMNIBUS (1983): bloque larguísimo de hormigón, tres niveles escalonados, esquinas ochavadas, ventanas corridas
+ prism(rect(76,712,364,786),0,26,OM);band(84,356,712,8,18,-1,'#8E1F98');band(84,356,786,8,18,1,'#8E1F98');
+ prism(rect(70,706,370,792),26,32,OM);
+ prism(rect(84,800,356,836),14,17,OM);
+ const shiftY=(s,dy)=>{const seen=new Set();for(let i=s;i<O.length;i++){const o=O[i];o.F.forEach(f=>f.p.forEach(q=>{if(!seen.has(q)){seen.add(q);q[1]+=dy}}));o.bb[1]+=dy;o.bb[3]+=dy;}};
+ const s0=O.length;
+ // SAN MARTÍN (1912): galpón provisorio de madera, hierro y chapa, techos a dos aguas en serie (neo-Tudor)
+ prism(rect(396,646,590,692),0,18,'#F2F2F2');band(396,590,646,4,14,-1,T,16,.12);
+ roof('gable',396,646,590,692,18,18,'x',T,false);
+ [[410,438],[479,507],[548,576]].forEach(([a,b])=>{prism(rect(a,638,b,660),0,22,'#F2F2F2');band(a+4,b-4,638,4,16,-1,T,3,.25);roof('gable',a,638,b,660,22,14,'y',T,false)});
+ [[402,460],[470,530],[540,594]].forEach(([a,b])=>prism(rect(a,704,b,824),12,14,T));
+ // BELGRANO (1912-14, Faure-Dujarric): palacio neoclásico francés, tres pisos, techos mansarda y cúpula con reloj al centro
+ prism(rect(700,640,925,690),0,64,T);for(const [x0,x1] of [[708,780],[846,918]])for(const [zb,zt] of [[6,18],[24,36],[42,54]])band(x0,x1,640,zb,zt,-1,W,6,.45);
+ mansard(700,640,780,690,64,76,7,T);mansard(846,640,925,690,64,76,7,T);
+ prism(rect(780,630,846,696),0,80,T);band(790,836,630,4,34,-1,W,3,.5);band(790,836,630,42,58,-1,W,3,.5);band(790,836,630,64,74,-1,W,3,.5);
+ prism(ngon(813,663,24,12),80,92,T);dome(813,663,24,92,32,T);prism(ngon(813,663,5,8),124,136,T);
+ [[704,776],[784,856],[864,936]].forEach(([a,b])=>prism(rect(a,704,b,824),16,19,T));
+ shiftY(s0,36);
+ // MITRE (1915, Conder & Follett): edificio eduardiano de ladrillo y piedra, pabellones con cúpula y dos grandes naves de hierro abovedadas
+ prism(rect(1022,636,1150,700),0,50,T);band(1026,1146,636,8,20,-1,W,7,.45);band(1026,1146,636,26,40,-1,W,7,.45);mansard(1022,636,1150,700,50,60,8,T);
+ prism(rect(1240,636,1368,700),0,50,T);band(1244,1364,636,8,20,-1,W,7,.45);band(1244,1364,636,26,40,-1,W,7,.45);mansard(1240,636,1368,700,50,60,8,T);
+ prism(rect(1150,624,1240,700),0,64,T);band(1160,1230,624,0,40,-1,W,3,.62);roof('gable',1150,624,1240,640,64,14,'x',T,false);
+ for(const x of [962,1368]){prism(rect(x,628,x+60,712),0,70,T);band(x+6,x+54,628,10,58,-1,W,3,.45);prism(ngon(x+30,670,26,12),70,80,T);dome(x+30,670,26,80,30,T);prism(ngon(x+30,670,4,8),110,120,T)}
+ roof('vault',1002,704,1195,866,26,62,'y',T,true,14);roof('vault',1197,704,1390,866,26,62,'y',T,true,14);
+ // Subte C: acceso
+ prism(rect(1180,566,1290,604),0,8,SU);roof('gable',1180,566,1290,604,8,10,'x',SU,false);
+ // Paradas de colectivo: refugios
+ [[90,350],[400,590],[960,1430]].forEach(([x0,x1])=>{for(let r=0;r<3;r++){const y=392+r*62;for(let x=x0;x<x1;x+=Math.min(130,x1-x0)){const xe=Math.min(x+120,x1);prism(rect(x,y,xe,y+16),10,14,CO);prism(rect(x+4,y+10,xe-4,y+13),0,10,CO)}}});
+ // Árboles
+ [[140,280],[260,140],[420,270],[520,120],[720,270],[790,130],[990,280],[1350,270],[1000,120],[1370,110],[330,220],[1080,230],[1290,140]].forEach(([x,y])=>{prism(ngon(x+13,y+13,4,6),0,12,'#BDBDBD');prism(ngon(x+13,y+13,18,8),12,30,'#D6D6D6')});
+ // Torre Monumental
+ prism(rect(1148,178,1212,242),0,10,'#E6E6E6');prism(rect(1164,194,1196,226),10,150,'#FFFFFF');prism(rect(1160,190,1200,230),150,172,'#F2F2F2');pyramid(rect(1160,190,1200,230),172,204,'#E2E2E2');
+})();
+const PINS=[['tren',1100,783,88,'linea',0,'Tren Mitre'],['tren',822,783,19,'linea',5,'Tren Belgrano Norte'],['tren',500,783,14,'linea',3,'Tren San Martín'],['omnibus',220,745,32,'medio',null,'Terminal de Ómnibus'],['subte',1235,585,18,'linea',0,'Subte C'],['colectivo',1195,455,14,'medio',null,'Paradas de colectivo'],['colectivo',495,455,14,'medio',null,'Paradas de colectivo']];
+function shadeHex(h,f){const n=parseInt(h.slice(1),16);const cl=v=>Math.max(0,Math.min(255,Math.round(v)));const r=cl((n>>16&255)*f),g=cl((n>>8&255)*f),b=cl((n&255)*f);return `rgb(${r},${g},${b})`;}
+function isoSVG(ang,opt={}){
+ const K=opt.K||1,c30=Math.cos(Math.PI/6),a=ang*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
+ const R=(x,y)=>{const dx=x-ISO.cx,dy=y-ISO.cy;return [dx*ca-dy*sa,dx*sa+dy*ca];};
+ const P=(x,y,z=0)=>{const [X,Y]=R(x,y);return [(X-Y)*c30*K,((X+Y)*.5-z)*K];};
+ let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;const pts=a=>a.map(p=>{if(p[0]<mnx)mnx=p[0];if(p[0]>mxx)mxx=p[0];if(p[1]<mny)mny=p[1];if(p[1]>mxy)mxy=p[1];return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' ');
+ let out='';
+ for(const [x0,y0,x1,y1,c] of ISO.flats)out+=`<polygon points="${pts([P(x0,y0),P(x1,y0),P(x1,y1),P(x0,y1)])}" fill="${c}"/>`;
+ const lab=(s,x,y,ax,fs,col='#9A9A9A',w=600)=>{const o=P(x,y),ex=P(x+1,y),ey=P(x,y+1);let d=ax==='x'?[ex[0]-o[0],ex[1]-o[1]]:[ey[0]-o[0],ey[1]-o[1]];let q=ax==='x'?[ey[0]-o[0],ey[1]-o[1]]:[ex[0]-o[0],ex[1]-o[1]];
+  if(d[0]<-1e-6||(Math.abs(d[0])<1e-6&&d[1]>0))d=[-d[0],-d[1]];if(d[0]*q[1]-d[1]*q[0]<0)q=[-q[0],-q[1]];
+  out+=`<text transform="matrix(${d[0].toFixed(4)} ${d[1].toFixed(4)} ${q[0].toFixed(4)} ${q[1].toFixed(4)} ${o[0].toFixed(1)} ${o[1].toFixed(1)})" font-size="${fs}" font-weight="${w}" fill="${col}" text-anchor="middle" dominant-baseline="central" letter-spacing="2" style="font-family:inherit">${s}</text>`;};
+ for(const L of ISO.labels)lab(...L);
+ const Lt=[.12,.62,.78];
+ const ob=ISO.obs.map(o=>{const [x0,y0,x1,y1]=o.bb;const cs=[R(x0,y0),R(x1,y0),R(x1,y1),R(x0,y1)];const X=cs.map(c=>c[0]),Y=cs.map(c=>c[1]);
+  return {o,xa:Math.min(...X),xb:Math.max(...X),ya:Math.min(...Y),yb:Math.max(...Y),d:(Math.min(...X)+Math.max(...X)+Math.min(...Y)+Math.max(...Y))/2};});
+ const e=.5;ob.sort((A,B)=>{if(A.xb<=B.xa+e&&!(B.xb<=A.xa+e))return -1;if(B.xb<=A.xa+e&&!(A.xb<=B.xa+e))return 1;if(A.yb<=B.ya+e)return -1;if(B.yb<=A.ya+e)return 1;if(A.o.z0!==B.o.z0)return A.o.z0-B.o.z0;return A.d-B.d;});
+ // ordenamiento estable por pasadas (el comparador no es transitivo)
+ for(let k=0;k<3;k++)for(let i=1;i<ob.length;i++){let j=i;while(j>0){const A=ob[j-1],B=ob[j];const behind=(B.xb<=A.xa+e&&!(A.xb<=B.xa+e))||(!(A.xb<=B.xa+e)&&!(B.xb<=A.xa+e)&&B.yb<=A.ya+e);if(behind){ob[j-1]=B;ob[j]=A;j--;}else break;}}
+ for(const {o} of ob)for(const f of o.F){const [nx,ny,nzz]=f.n;const rx=nx*ca-ny*sa,ry=nx*sa+ny*ca;if(rx+ry+nzz<=0.002)continue;
+  const l=Math.max(0,rx*Lt[0]+ry*Lt[1]+nzz*Lt[2]);const fct=f.top?1:f.win?(.78+.2*l):(.52+.5*l);out+=`<polygon points="${pts(f.p.map(q=>P(q[0],q[1],q[2])))}" fill="${shadeHex(f.c,fct)}" stroke="${shadeHex(f.c,fct)}" stroke-width=".6" stroke-linejoin="round"/>`;}
+ const [lx,ly]=P(1300,668,60);out+=`<circle cx="${lx}" cy="${ly}" r="40" fill="#1A73E8" opacity=".18" class="pulse"/><circle cx="${lx}" cy="${ly}" r="20" fill="#fff"/><circle cx="${lx}" cy="${ly}" r="14" fill="#1A73E8"/>`;
+ if(!opt.nopins){const ps=PINS.map(p=>{const [X,Y]=R(p[1],p[2]);return {p,d:X+Y};}).sort((a,b)=>a.d-b.d);
+  for(const {p:[m,x,y,z,go,li,label]} of ps){const [sx,sy]=P(x,y,z);const st=96;const at=go==='linea'?`data-go="linea" data-m="${m}" data-li="${li}"`:`data-go="medio" data-m="${m}"`;
+   out+=`<g class="pin" ${at} role="button" tabindex="0" aria-label="${label}"><line x1="${sx}" y1="${sy}" x2="${sx}" y2="${sy-st}" stroke="#000" stroke-width="4"/><circle cx="${sx}" cy="${sy}" r="8" fill="#000"/>${ICON[m].replace(/width="216" height="216"/,`x="${sx-42}" y="${sy-st-84}" width="84" height="84"`)}</g>`;}}
+ if(!opt.nopins)mny-=150;const pad=30;let vb=opt.vb;
+ if(!vb){const bx=mnx-pad,by=mny-pad,bw=mxx-mnx+2*pad,bh=mxy-mny+2*pad;ISO.bb={bw,bh};const z=opt.z||1;
+  const w=bw/z,h=bh/z;const mx=(bw-w)/2,my=(bh-h)/2;ISO.px=Math.max(-mx,Math.min(mx,ISO.px||0));ISO.py=Math.max(-my,Math.min(my,ISO.py||0));
+  const cx=bx+bw/2+ISO.px,cy=by+bh/2+ISO.py;vb=`${(cx-w/2).toFixed(1)} ${(cy-h/2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;}
+ return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid ${opt.vb?'slice':'meet'}" class="isosvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa 3D de Retiro">${out}</svg>`;
+}
+let isoAnim=null;ISO.z=1;ISO.px=0;ISO.py=0;
+function initIso(){const box=document.getElementById('iso');if(!box)return;
+ const lab=()=>{const l=document.getElementById('isoang');if(!l)return;const d=((Math.round(ISO.ang)%360)+360)%360;l.textContent=ISO.z>1.05?'Arrastrá para moverte':(d===180?'Vista desde Plaza Fuerza Aérea':d===0?'Vista desde el río':d===90?'Vista desde Av. del Libertador':d===270?'Vista desde la Terminal':'Girando…');};
+ const draw=()=>{box.innerHTML=isoSVG(ISO.ang,{z:ISO.z});lab();};draw();
+ const ptr=new Map();let g=null;
+ const scale=()=>{const r=box.getBoundingClientRect();const bw=ISO.bb.bw/ISO.z,bh=ISO.bb.bh/ISO.z;return Math.max(bw/r.width,bh/r.height);};
+ box.onpointerdown=e=>{if(e.target.closest('.pin')&&ptr.size===0)return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});box.setPointerCapture(e.pointerId);
+  const ps=[...ptr.values()];
+  if(ps.length===2){g={mode:'pinch',d0:Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y),z0:ISO.z};}
+  else g={mode:ISO.z>1.05?'pan':'rot',x:e.clientX,y:e.clientY,a:ISO.ang,px:ISO.px,py:ISO.py,moved:false};};
+ box.onpointermove=e=>{if(!ptr.has(e.pointerId)||!g)return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});const ps=[...ptr.values()];
+  if(g.mode==='pinch'&&ps.length===2){const d=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y);setZoom(g.z0*d/g.d0,false);return;}
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;if(Math.abs(dx)+Math.abs(dy)>3)g.moved=true;
+  if(g.mode==='rot'){ISO.ang=g.a+dx*.6;draw();}
+  else if(g.mode==='pan'){const k=scale();ISO.px=g.px-dx*k;ISO.py=g.py-dy*k;draw();}};
+ const up=e=>{ptr.delete(e.pointerId);if(g&&g.mode==='rot'&&g.moved)animTo(Math.round(ISO.ang/90)*90);if(ptr.size===0)g=null;else if(g&&g.mode==='pinch'){const p=[...ptr.values()][0];g={mode:ISO.z>1.05?'pan':'rot',x:p.x,y:p.y,a:ISO.ang,px:ISO.px,py:ISO.py};}};
+ box.onpointerup=up;box.onpointercancel=up;
+ box.onwheel=e=>{e.preventDefault();setZoom(ISO.z*Math.exp(-e.deltaY*.0025),false);};
+ window.setZoom=(z,anim=true)=>{z=Math.max(1,Math.min(4,z));if(z<=1.01){ISO.px=0;ISO.py=0;}
+  if(!anim){ISO.z=z;draw();return;}cancelAnimationFrame(isoAnim);const z0=ISO.z,t0=performance.now();const step=t=>{const u=Math.min(1,(t-t0)/300),e=1-Math.pow(1-u,3);ISO.z=z0+(z-z0)*e;draw();if(u<1)isoAnim=requestAnimationFrame(step);};isoAnim=requestAnimationFrame(step);};
+ window.animTo=(tgt)=>{cancelAnimationFrame(isoAnim);const a0=ISO.ang,t0=performance.now(),D=450;const step=t=>{const u=Math.min(1,(t-t0)/D);const e=1-Math.pow(1-u,3);ISO.ang=a0+(tgt-a0)*e;draw();if(u<1)isoAnim=requestAnimationFrame(step);};isoAnim=requestAnimationFrame(step);};
+}
+
+
+/* ---------- reportar (requiere sesión) ---------- */
+let USER=null;const REPORTS=[{m:'subte',what:'C',cat:'Molinete fuera de servicio',n:4,ago:'12 min'}];
+const RCAT={servicio:['Servicio demorado o interrumpido','Molinete o validador no funciona','Pantalla de información apagada','Andén o parada sin señalización'],acc:['Ascensor fuera de servicio','Escalera mecánica detenida','Rampa obstruida','Baño accesible cerrado'],otro:['Limpieza','Iluminación','Seguridad','Otro']};
+let RP={};
+S.cuenta=()=>USER?`<div class="scr">${topbar('Mi cuenta')}<div class="pad"><div class="h1" style="font-size:24px;margin-top:8px">Hola, ${USER.name}</div><p class="sm mute">${USER.mail}</p>
+  <div class="lab" style="margin-top:20px">Tus reportes</div>${USER.mine.length?USER.mine.map(r=>`<div class="lrow"><div class="mid">${r.m?badge(r.m,r.what):`<b style="margin-top:0">${r.what}</b>`}<b>${r.cat}</b><small>Enviado · en revisión</small></div></div>`).join(''):'<p class="sm mute">Todavía no enviaste reportes.</p>'}
+  <button class="btn o" data-logout>Cerrar sesión</button></div></div>`:S.login({});
+S.login=(p)=>`<div class="scr">${topbar('Iniciar sesión')}<div class="pad">
+  <div class="h1" style="font-size:26px;margin-top:6px">Para reportar, iniciá sesión</div>
+  <p class="sm mute" style="line-height:1.45">Así evitamos reportes falsos y te avisamos cuando se resuelva. Consultar horarios y recorridos sigue siendo libre.</p>
+  <form id="loginf" class="form" autocomplete="off">
+   <label for="lmail">Email</label><input id="lmail" type="email" placeholder="tu@email.com" value="cata@ejemplo.com">
+   <label for="lpass">Contraseña</label><input id="lpass" type="password" placeholder="••••••••" value="prototipo">
+   <button class="btn" type="submit">Iniciar sesión</button>
+  </form>
+  <div class="or"><span>o</span></div>
+  <button class="btn o" data-login-quick>Continuar con Google</button>
+  <p class="xs mute" style="margin-top:14px">Prototipo: no se envían datos. Cualquier email sirve.</p></div></div>`;
+S.reportar=(p)=>{if(!USER){RP.after=p;return S.login(p);}
+ const ln=p.m!==undefined&&p.li!==undefined?LINES[p.m][p.li]:null;const grp=p.pre==='acc'?'acc':'servicio';
+ return `<div class="scr">${topbar('Reportar un problema')}<div class="pad">
+  ${ln?`<div class="lab">Línea</div><div style="margin:8px 0 4px">${badge(p.m,ln.id+(ln.sub&&p.m==='tren'?' · '+ln.sub:''))}</div>`:`<div class="lab">¿Dónde?</div><div class="chips" id="rwhere">${[['subte','Subte C'],['tren','Tren'],['colectivo','Colectivo'],['omnibus','Terminal'],['','Hall / accesos']].map(([m,t],i)=>`<button class="chip ${i===(grp==='acc'?4:0)?'on':''}" data-rw="${m}|${t}">${t}</button>`).join('')}</div>`}
+  <div class="lab" style="margin-top:18px">¿Qué pasa?</div>
+  <div id="rcat">${[...RCAT[grp],...RCAT.otro.slice(0,2)].map((c,i)=>`<label class="rad"><input type="radio" name="rc" value="${c}" ${i===0?'checked':''}><span>${c}</span></label>`).join('')}</div>
+  <div class="lab" style="margin-top:18px">Detalle (opcional)</div>
+  <textarea id="rdet" class="ta" rows="3" placeholder="Ej.: el ascensor del Hall central no abre la puerta"></textarea>
+  <label class="photo"><input type="file" accept="image/*" id="rph" hidden><span id="rphl">＋ Agregar foto</span></label>
+  <p class="xs mute">Reportás como ${USER.name}. Tu ubicación aproximada: Retiro.</p>
+  <button class="btn" data-send-report data-m="${p.m??''}" data-li="${p.li??''}">Enviar reporte</button></div></div>`;};
+S.reportok=(p)=>`<div class="scr">${topbar('Reporte enviado')}<div class="pad" style="text-align:left">
+  <div class="okmark">✓</div><div class="h1" style="font-size:26px">Gracias, ${USER.name}</div>
+  <p class="sm mute" style="line-height:1.45">Tu reporte de <b style="color:#000">${p.cat}</b> ya aparece en Alertas para otras personas. Te avisamos cuando el operador lo resuelva.</p>
+  <button class="btn" data-go="alertas">Ver alertas</button><button class="btn o" data-home>Volver al inicio</button></div></div>`;
+
+/* ---------- guía visual ---------- */
+let gTimer=null,gStream=null;
+function guiaSteps(g,mode){
+  const c=mode?M[mode].c:'#ffffff';const label=mode?(g.label):g.label;
+  return [{img:'vereda',dir:'up',turn:'',ins:'Seguí derecho',sub:'Por el hall central',d:120},
+          {img:'pasillo',dir:'left',turn:'left',ins:'En 20 m, doblá a la izquierda',sub:mode?'Seguí las señales '+(mode==='tren'?'azules':mode==='subte'?'naranjas':mode==='colectivo'?'violetas':'magenta'):'',d:45},
+          {img:'anden',dir:'stairs',turn:'',ins:g.final,sub:g.finalSub,d:15}].map(s=>({...s,c}));
+}
+function openGuia(info){
+  // info: {mode,label,to,when,final,finalSub}
+  const steps=guiaSteps(info,info.mode);
+  const app=document.getElementById('app');
+  app.innerHTML=`<div class="scr" id="guia"><img class="feed" id="gimg" alt="" src="${IMG.vereda}"><video class="feed" id="gvid" playsinline muted loop hidden></video><div class="shade"></div>
+   <div class="floor" id="gfloor" style="--c:${steps[0].c}"><i></i><i></i><i></i><i></i></div>
+   <div class="g-top"><button class="g-close" data-back aria-label="Cerrar guía visual">${SV.x}</button><div class="g-ins" id="gins"></div></div>
+   <div class="g-src" id="gsrc"><i></i>SIMULACIÓN</div>
+   <div class="anchor" id="ganchor"><div class="pin">${info.mode?ico(info.mode):`<span class="walk" style="color:#000">${SV.walk}</span>`}<div><b>${info.label}</b><small>${info.where||''}</small></div></div><div class="stem"></div><div class="dist" id="gdist"></div></div>
+   <div class="g-bot"><div class="r"><div><b>${info.to}</b><small>${info.when||''}</small></div><button class="mapbtn" data-back>Ver mapa</button></div>
+    <div class="g-cam" id="gcam"></div></div></div>`;
+  let k=0,dist=steps[0].d;
+  const render=()=>{const s=steps[k];
+    const icon=s.dir==='left'?SV.left:s.dir==='stairs'?SV.stairs:SV.up;
+    document.getElementById('gins').innerHTML=`${icon}<div><b>${s.ins}</b>${s.sub?`<span>${s.sub}</span>`:''}</div>`;
+    const fl=document.getElementById('gfloor');fl.className='floor '+s.turn;fl.style.setProperty('--c',s.c);
+    document.getElementById('ganchor').style.left=s.turn==='left'?'38%':'50%';
+    if(!gStream&&!vidOK){document.getElementById('gimg').src=IMG[s.img];}
+  };
+  render();
+  clearInterval(gTimer);
+  gTimer=setInterval(()=>{dist-=Math.max(1,Math.round(steps[k].d/26));if(dist<=0){k=(k+1)%steps.length;dist=steps[k].d;render();}const e=document.getElementById('gdist');if(e)e.textContent=dist+' m';},420);
+  document.getElementById('gdist').textContent=dist+' m';
+  startFeed();
+}
+let vidOK=false;
+async function startFeed(){
+  const v=document.getElementById('gvid'),img=document.getElementById('gimg'),src=document.getElementById('gsrc'),cam=document.getElementById('gcam');
+  // 1) cámara real si el navegador la permite
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+    try{gStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+      v.srcObject=gStream;v.hidden=false;img.hidden=true;await v.play().catch(()=>{});src.innerHTML='<i></i>CÁMARA';cam.textContent='Estás viendo tu cámara. Las indicaciones son de ejemplo.';return;}catch(e){gStream=null;}
+  }
+  // 2) video grabado
+  try{const r=await fetch(VIDEO,{method:'HEAD'});if(r.ok){v.src=VIDEO;v.hidden=false;img.hidden=true;vidOK=true;await v.play().catch(()=>{});}}catch(e){}
+  src.innerHTML='<i></i>SIMULACIÓN';cam.innerHTML='Este link no permite abrir la cámara: mostramos un recorrido grabado.';
+}
+function stopGuia(){clearInterval(gTimer);if(gStream){gStream.getTracks().forEach(t=>t.stop());gStream=null;}vidOK=false;}
+
+/* ---------- navegación ---------- */
+const hist=[];let cur={s:'home',p:{}};
+function render(){stopGuia();const app=document.getElementById('app');
+  if(cur.s==='guia'){openGuia(cur.p);return;}
+  app.innerHTML=S[cur.s](cur.p);
+  if(cur.s==='buscar'){renderResults();const q=document.getElementById('q');q.addEventListener('input',renderResults);q.addEventListener('keydown',e=>{if(e.key==='Enter'){const b=document.querySelector('#results [data-route]');if(b)b.click();}});setTimeout(()=>q.focus(),250);}
+  if(cur.s==='plano'){ISO.z=1;ISO.px=0;ISO.py=0;initIso();}
+  if(cur.s==='medio'){const f=document.getElementById('lf');if(f)f.addEventListener('input',()=>document.getElementById('llist').innerHTML=lineRows(cur.p.m,f.value));}
+}
+function go(s,p={},push=true){if(push)hist.push(cur);cur={s,p};render();}
+function legInfo(dest,i,leg){const o=DEST[dest].opts[i];const nx=o.legs[+leg+1];
+  return nx?{mode:nx.t,label:(M[nx.t].n+' '+nx.id),where:nx.where,to:nx.where[0].toUpperCase()+nx.where.slice(1)+' · sale '+hhmm(nx.dep),when:'En '+o.legs[leg].min+' min · '+o.legs[leg].min*70+' m',final:nx.t==='colectivo'?'La parada está a tu derecha':nx.t==='omnibus'?'Plataforma a tu derecha':'Bajá por la escalera al andén',finalSub:nx.from}
+   :{mode:null,label:dest,to:dest,when:'',final:'Tu destino está adelante',finalSub:''};}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-go]');if(!t)return;
+  if(t.hasAttribute('data-back')){if(hist.length){cur=hist.pop();render();}return;}
+  if(t.hasAttribute('data-home')){hist.length=0;cur={s:'home',p:{}};render();return;}
+  if(t.hasAttribute('data-logout')){USER=null;hist.length=0;cur={s:'home',p:{}};render();return;}
+  if(t.hasAttribute('data-login-quick')){doLogin('cata@ejemplo.com');return;}
+  if(t.dataset.rw!==undefined){document.querySelectorAll('#rwhere .chip').forEach(c=>c.classList.toggle('on',c===t));return;}
+  if(t.hasAttribute('data-send-report')){const cat=(document.querySelector('input[name=rc]:checked')||{}).value||'Otro';let m=t.dataset.m,what;
+    if(m!==''&&t.dataset.li!==''){const l=LINES[m][+t.dataset.li];what=l.id+(l.sub&&m==='tren'?' · '+l.sub:'');}else{const on=document.querySelector('#rwhere .chip.on');const [mm,tt]=(on?on.dataset.rw:'|Hall').split('|');m=mm||null;what=mm?tt.replace(/^(Subte|Tren|Colectivo) ?/,'')||tt:tt;if(mm==='subte')what='C';if(mm==='tren')what='Retiro';if(mm==='colectivo')what='Paradas';if(mm==='omnibus')what='Terminal';}
+    const r={m:m||null,what,cat,n:1,ago:'unos segundos'};REPORTS.unshift(r);USER.mine.unshift(r);go('reportok',{cat});return;}
+  if(t.dataset.zoom){window.setZoom&&setZoom(+t.dataset.zoom>0?ISO.z*1.6:ISO.z/1.6);return;}
+  if(t.dataset.rot){window.animTo&&animTo(Math.round(ISO.ang/90)*90+(+t.dataset.rot));return;}
+  if(t.dataset.centro){if(t.dataset.centro==='Retiro'){hist.length=0;cur={s:'home',p:{}};render();return;}const old=document.querySelector('.toast');if(old)old.remove();const d=document.createElement('div');d.className='toast';d.innerHTML=SV.cone+'<span><b>'+t.dataset.centro+' no está desarrollado en este prototipo.</b><br>La tesis toma Retiro como caso de estudio; el sistema se aplicaría acá con su propio relevamiento.</span>';document.getElementById('app').appendChild(d);setTimeout(()=>d.remove(),3600);return;}
+  if(t.dataset.filt){filt=t.dataset.filt;cur.p={...cur.p};render();return;}
+  if(t.dataset.route){filt='mejores';go('opciones',{dest:t.dataset.route});return;}
+  if(t.dataset.guia){go('guia',legInfo(t.dataset.guia,+t.dataset.i,+t.dataset.leg));return;}
+  if(t.dataset.guiaLine){const m=t.dataset.guiaLine,l=LINES[m][+t.dataset.li];const d=nextDeps(l,1)[0];const w=l.from.split(' · ')[1];
+    go('guia',{mode:m,label:M[m].n+' '+l.id,where:w,to:w[0].toUpperCase()+w.slice(1)+' · sale '+hhmm(d),when:'Desde Hall Mitre',final:m==='colectivo'?'La parada está a tu derecha':m==='omnibus'?'Plataforma a tu derecha':'Bajá por la escalera al andén',finalSub:l.from});return;}
+  if(t.hasAttribute('data-guia-acc')){go('guia',{mode:null,label:'Ruta sin escaleras',where:'Ascensor Hall Mitre',to:'Ascensor Hall Mitre',when:'Ruta accesible',final:'El ascensor está a tu derecha',finalSub:'Funciona'});return;}
+  const s=t.dataset.go;if(!s)return;
+  if(s==='viaje'&&t.dataset.step==='end'){hist.length=0;cur={s:'home',p:{}};render();return;}
+  const p={};for(const k of ['m','li','dest','i','step','pre'])if(t.dataset[k]!==undefined)p[k]=isNaN(t.dataset[k])?t.dataset[k]:+t.dataset[k];
+  if(s==='viaje'&&cur.s==='viaje'){cur={s,p};render();return;}
+  go(s,p);
+});
+function doLogin(mail){const nm=(mail.split('@')[0]||'vos');USER={name:nm.charAt(0).toUpperCase()+nm.slice(1),mail,mine:[]};const a=RP.after;RP={};if(cur.s==='login'||cur.s==='reportar'||cur.s==='cuenta'){cur={s:a?'reportar':'cuenta',p:a||{}};render();}}
+document.addEventListener('submit',e=>{if(e.target.id==='loginf'){e.preventDefault();doLogin(document.getElementById('lmail').value||'vos@ejemplo.com');}});
+document.addEventListener('change',e=>{if(e.target.id==='rph'&&e.target.files[0]){document.getElementById('rphl').textContent='✓ '+e.target.files[0].name;}});
+function fit(){if(innerWidth>=520){const k=Math.min(1,(innerHeight-40)/844);document.getElementById('device').style.setProperty('--k',k);}}
+addEventListener('resize',fit);fit();render();
+</script>
